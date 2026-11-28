@@ -36,6 +36,8 @@ export default function MethodPage() {
   const [outputModalOpen, setOutputModalOpen] = useState(false);
   const [outputDraft, setOutputDraft] = useState("");
   const [chainOpen, setChainOpen] = useState(false);
+  const [usedPromptIds, setUsedPromptIds] = useState<string[]>([]);
+  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("pc_used_prompts") || "[]"); if (Array.isArray(saved)) setUsedPromptIds(saved); } catch {} }, []);
   const [contextDrawerOpen, setContextDrawerOpen] = useState(false);
   const [studioCtx, setStudioCtx] = useState<ActiveBuilderContext | null>(null);
   const [toast, setToast] = useState("");
@@ -114,11 +116,30 @@ export default function MethodPage() {
 
   const toggleChainItem = (id: string) => { setSelectedChainIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]); };
   const compiledChainBundle = allPrompts.filter((p) => selectedChainIds.includes(p.id)).map((p, i) => `### STEP ${i + 1}: ${p.title}\nContext: ${domain.context}\n${p.powershellReadyPrompt}`).join("\n\n---\n\n");
-  const copyText = (txt: string, label: string) => { navigator.clipboard?.writeText(txt); showMsg(isHe ? `${label} הועתק ללוח — מוכן להדבקה בכל צ'אט חכם!` : `Copied ${label} — ready to paste into any AI chat!`); };
+  const copyText = (txt: string, label: string) => {
+    navigator.clipboard?.writeText(txt);
+    if (currentItem?.id) {
+      setUsedPromptIds((prev) => {
+        const next = prev.includes(currentItem.id) ? prev : [...prev, currentItem.id];
+        try { localStorage.setItem("pc_used_prompts", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }
+    showMsg(isHe ? `${label} הועתק ללוח — מוכן להדבקה בכל צ'אט חכם!` : `Copied ${label} — ready to paste into any AI chat!`);
+  };
   const affiliateToolHref = `/affiliate?tool=${encodeURIComponent(currentItem.title)}`;
   return (
     <div dir={dir} style={{ textAlign: isHe ? "right" : "left" }}>
       <StudioVisualArtwork variant="method" />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, padding: "8px 14px", borderRadius: 12, background: "rgba(52,211,153,0.08)", border: "1px solid rgba(52,211,153,0.28)", marginBottom: 12, fontSize: 12 }}>
+        <span style={{ color: "#34d399", fontWeight: 800 }}>
+          {isHe ? `התקדמות אישית בכספת: הופעלו ${usedPromptIds.length} מתוך ${allPrompts.length} פרומפטים` : `Vault Progress: ${usedPromptIds.length} / ${allPrompts.length} Prompts Used`}
+          {currentItem && usedPromptIds.includes(currentItem.id) ? (isHe ? " · שלב זה הופעל ✓" : " · Active Step Used ✓") : ""}
+        </span>
+        <button type="button" onClick={() => window.open("/context-studio?floating=1", "pcContextFloat", "width=540,height=740")} className="btn-ghost" style={{ height: 28, padding: "0 10px", fontSize: 11.5, color: "#a5b4fc" }}>
+          {isHe ? "פתח בסטודיו ההקשר הצף" : "Open Floating Context Studio"}
+        </button>
+      </div>
       {toast && <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: 90, background: "#0f172a", border: "1px solid rgba(52,211,153,0.45)", color: "#34d399", padding: "10px 16px", borderRadius: 12, fontSize: 13, fontWeight: 700 }}>{toast}</div>}
 
       {/* STATION 1: Overview, Progress & Target Architecture */}

@@ -10,6 +10,7 @@ import ViralShareBar from "@/components/ViralShareBar";
 import FeedBoostButton from "@/components/FeedBoostButton";
 
 interface FeedPostRow {
+  user_id?: string | null;
   id: string;
   author_name: string;
   track_level: number;
@@ -205,6 +206,12 @@ export default function ExpandedMarketingFeedPage() {
                   <ThumbsUp size={13} /> {t("Verify (+2)", "אמת")}
                 </button>
                 <FeedBoostButton postId={p.id} postTitle={p.project_title} currentBoost={p.boost_credits || 0} userId={userId} isHe={isHe} onBoosted={loadPosts} onNotify={notify} />
+                <Link href={p.user_id ? `/portfolio/${p.user_id}` : "/creators"} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#cbd5e1", whiteSpace: "nowrap" }}>
+                  {t("Portfolio", "תיק עבודות")}
+                </Link>
+                <Link href={p.user_id ? `/deals/${p.user_id}` : "/affiliate"} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#fbbf24", whiteSpace: "nowrap" }}>
+                  {t("Storefront", "חנות דילים")}
+                </Link>
 
                 <div style={{ width: "100%", paddingTop: 6, borderTop: "1px dashed rgba(255,255,255,0.07)" }}>
                   <ViralShareBar title={p.project_title} url={p.live_url} isHe={isHe} compact />

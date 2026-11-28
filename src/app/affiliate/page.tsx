@@ -26,6 +26,7 @@ import AffiliateUniversityOS from "@/components/affiliate/AffiliateUniversityOS"
 import AffiliateDigitalBankOS from "@/components/affiliate/AffiliateDigitalBankOS";
 import SmartLinkQrModal from "@/components/affiliate/SmartLinkQrModal";
 import SocialSharePreviewCard from "@/components/affiliate/SocialSharePreviewCard";
+import StarterStorefrontPack from "@/components/affiliate/StarterStorefrontPack";
 import BusinessExitAndTrafficOS from "@/components/affiliate/BusinessExitAndTrafficOS";
 
 const NETWORK_THEME: Record<string, { accent: string; glow: string; badgeHe: string; badgeEn: string }> = {
@@ -390,6 +391,7 @@ export default function AffiliateIncomeHubPage() {
               </div>
             </div>
           )}
+          <StarterStorefrontPack userId={userId} linksCount={links.length} isHe={isHe} onCreated={() => reloadHub(userId)} onNotify={notify} />
           <div className="card-hero" style={{ padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               <h2 style={{ fontSize: 17, fontWeight: 900, color: "#f8fafc" }}><Plus size={16} style={{ display: "inline", marginInlineEnd: 5, color: "#38bdf8" }} />{t("Create Smart Tracking Link", "יצירת קישור חכם חדש (עם מעקב קליקים ובדיקת תקינות)")}</h2>

@@ -128,6 +128,18 @@ export default function ProofCraftContextStudio({ defaultStageLabel = "", extern
             </div>
             <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#cbd5e1", cursor: "pointer" }}><input type="checkbox" checked={maskSecrets} onChange={(e) => setMaskSecrets(e.target.checked)} /><span>{isHe ? "הסתר מפתחות API אוטומטית" : "Auto-mask API keys"}</span></label>
           </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <span style={{ fontSize: 11.5, fontWeight: 800, color: "#94a3b8" }}>{isHe ? "תבניות מהירות:" : "Quick Presets:"}</span>
+            <button type="button" onClick={() => { setCategory("terminal_output"); setRawInput(isHe ? "ERROR: Build failed on route /api/checkout\nTypeError: Cannot read properties of undefined (reading 'id')\nמבקש אבחון מדויק ותיקון קוד נקי:" : "ERROR: Build failed on route /api/checkout\nTypeError: Cannot read properties of undefined (reading 'id')\nProvide root cause & clean fix:"); }} className="btn-ghost" style={{ height: 28, padding: "0 10px", fontSize: 11, color: "#f87171" }}>
+              {isHe ? "אבחון שגיאת קוד" : "Debug Error"}
+            </button>
+            <button type="button" onClick={() => { setCategory("build_debug"); setRawInput(isHe ? "מטרה: תכנון דף נחיתה ממיר למוצר AI חדש.\nקהל יעד: בעלי עסקים קטנים.\nהנחיות: כתוב כותרת ראשית, 3 יתרונות, טבלת מחירים והנעה לפעולה:" : "Goal: High-converting landing page spec for a new AI tool.\nAudience: SMB founders.\nDeliverables: Hero headline, 3 value pillars, pricing & CTA:"); }} className="btn-ghost" style={{ height: 28, padding: "0 10px", fontSize: 11, color: "#38bdf8" }}>
+              {isHe ? "תכנון דף נחיתה" : "Landing Page Spec"}
+            </button>
+            <button type="button" onClick={() => { setCategory("structured_prompt"); setRawInput(isHe ? "סכם את המסמך / ההצעה העסקית הבאה ל-5 נקודות החלטה, סיכונים וצעדים הבאים:\n[הדבק כאן את הטקסט]" : "Summarize the following business brief into 5 key decisions, risks, and next actions:\n[Paste text here]"); }} className="btn-ghost" style={{ height: 28, padding: "0 10px", fontSize: 11, color: "#34d399" }}>
+              {isHe ? "סיכום מסמך עסקי" : "Executive Brief"}
+            </button>
+          </div>
           <textarea rows={5} value={rawInput} onPaste={scrollToResults} onChange={(e) => { setRawInput(e.target.value); setActivePart(0); }} placeholder={isHe ? "או הדבק כאן ישירות טקסט, פלט מ-PowerShell, קוד, או גרור לכאן קובץ / צילום מסך..." : "Or paste logs/code directly here, or drag & drop a file/screenshot..."} className="input-dark" style={{ fontFamily: "monospace", fontSize: 12.5, lineHeight: 1.5, height: 125, minHeight: 125, maxHeight: 145, overflowY: "auto", resize: "none" }} />
         </div>
       </div>

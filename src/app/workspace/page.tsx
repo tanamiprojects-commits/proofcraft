@@ -212,7 +212,7 @@ export default function WorkspacePage() {
 
         {isTrackUnlocked ? (
           <>
-            <LiveUrlHealthChecker isHe={isHe} onNotify={showNotify} />
+            <LiveUrlHealthChecker isHe={isHe} userId={userId} profile={profile} setProfile={setProfile} onNotify={showNotify} />
             <WorkspaceProgressRibbon trackProjects={trackProjects} selectedTrack={selectedTrack} onSelectTrack={setSelectedTrack} />
           {selectedTrack === 1 && <Track1AcademyStudio userId={userId} profile={profile} setProfile={setProfile} trackProjects={trackProjects} setTrackProjects={setTrackProjects} onNotify={showNotify} />}
             {selectedTrack === 2 && <Track2AcademyStudio userId={userId} profile={profile} setProfile={setProfile} trackProjects={trackProjects} setTrackProjects={setTrackProjects} onNotify={showNotify} />}

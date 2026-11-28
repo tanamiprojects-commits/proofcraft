@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { useStudioLang } from "@/lib/i18n-engine";
 import { getStrategicTrackGuides } from "@/lib/plg-career-strategy";
 import FlagshipHomeStage from "@/components/FlagshipHomeStage";
+import HomeGoalRouter from "@/components/HomeGoalRouter";
 
 export default function HomePage() {
   const router = useRouter();
@@ -51,6 +52,7 @@ export default function HomePage() {
   return (
     <div dir={dir} style={{ textAlign: isHe ? "right" : "left" }}>
       <FlagshipHomeStage userName={userName} />
+      <HomeGoalRouter onSelectPath={choosePathway} />
 
       {userId && (
         <div style={{ padding: "14px 20px", borderRadius: 18, marginBottom: 24, background: "rgba(52, 211, 153, 0.08)", border: "1px solid rgba(52, 211, 153, 0.28)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>

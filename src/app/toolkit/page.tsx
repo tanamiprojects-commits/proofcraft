@@ -47,12 +47,14 @@ export default function ToolkitPage() {
   const [selectedStage, setSelectedStage] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [freeOnly, setFreeOnly] = useState<boolean>(false);
+  const [top3Only, setTop3Only] = useState<boolean>(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<BuilderProfile>(DEFAULT_PROFILE);
   const [completedTools, setCompletedTools] = useState<string[]>([]);
   const [guideTool, setGuideTool] = useState<CloudDevTool | null>(null);
   const [toast, setToast] = useState<string>("");
   const [activeCtx, setActiveCtx] = useState<ActiveBuilderContext | null>(null);
+  useEffect(() => { if (typeof window !== "undefined") { const qParam = new URLSearchParams(window.location.search).get("q"); if (qParam) setSearchQuery(qParam); } }, []);
 
   const showToast = (m: string) => { setToast(m); setTimeout(() => setToast(""), 3000); };
 
@@ -180,6 +182,7 @@ export default function ToolkitPage() {
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}><button type="button" onClick={() => setFreeOnly(!freeOnly)} className={freeOnly ? "btn-primary" : "btn-ghost"} style={{ width: "auto", height: 34, padding: "0 12px", fontSize: 12, borderColor: freeOnly ? "#10b981" : undefined, background: freeOnly ? "#10b981" : undefined, color: freeOnly ? "#052e16" : "#34d399" }}>{isHe ? "₪0 השקה בחינם בלבד" : "$0 Free Tier Only"}</button>
+            <button type="button" onClick={() => setTop3Only(!top3Only)} className={top3Only ? "btn-primary" : "btn-ghost"} style={{ width: "auto", height: 34, padding: "0 12px", fontSize: 12, borderColor: top3Only ? "#38bdf8" : undefined, background: top3Only ? "#38bdf8" : undefined, color: top3Only ? "#0a0b0e" : "#38bdf8" }}>{isHe ? "ערכת התחלה מומלצת (Top 3)" : "Starter Top 3 Stack"}</button>
             <button
               type="button"
               onClick={() => setSelectedStage(0)}

@@ -387,6 +387,33 @@ export default function ZeroKnowledgeVaultOS({ userId }: { userId?: string | nul
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ padding: "10px 14px", borderRadius: 12, background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.28)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: 11.5, fontWeight: 800, color: "#38bdf8" }}>{isHe ? "הוספה מהירה מתבנית:" : "Quick Key Templates:"}</span>
+              <button type="button" onClick={() => { setTitle("SUPABASE_SERVICE_ROLE_KEY"); setCategory("api_secrets"); setTargetAsset("Supabase DB"); setOriginSource("Supabase Dashboard"); setActionUrl("https://supabase.com"); setActiveTab("add"); }} className="btn-ghost" style={{ height: 28, padding: "0 9px", fontSize: 11 }}>+ Supabase</button>
+              <button type="button" onClick={() => { setTitle("OPENAI_API_KEY"); setCategory("api_secrets"); setTargetAsset("OpenAI Platform"); setOriginSource("OpenAI API Keys"); setActionUrl("https://openai.com"); setActiveTab("add"); }} className="btn-ghost" style={{ height: 28, padding: "0 9px", fontSize: 11 }}>+ OpenAI</button>
+              <button type="button" onClick={() => { setTitle("AFFILIATE_PARTNER_TAG"); setCategory("project_memory"); setTargetAsset("Tanami360 / Amazon"); setOriginSource("Partner Portal"); setActionUrl("https://tanami360.com"); setActiveTab("add"); }} className="btn-ghost" style={{ height: 28, padding: "0 9px", fontSize: 11 }}>+ Affiliate ID</button>
+            </div>
+            {blob && (
+              <button
+                type="button"
+                onClick={() => {
+                  const dataStr = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(blob, null, 2));
+                  const a = document.createElement("a");
+                  a.href = dataStr;
+                  a.download = `proofcraft-encrypted-vault-${new Date().toISOString().slice(0, 10)}.json`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  setInfoMsg(isHe ? "קובץ הגיבוי המוצפן (AES-GCM) הורד למחשב שלך!" : "Encrypted vault backup JSON downloaded!");
+                }}
+                className="btn-ghost"
+                style={{ height: 30, padding: "0 12px", fontSize: 11.5, color: "#34d399", borderColor: "rgba(52,211,153,0.4)" }}
+              >
+                {isHe ? "הורד גיבוי מוצפן (.JSON)" : "Download Encrypted Backup"}
+              </button>
+            )}
+          </div>
                     {externalTask && (
             <div style={{ padding: "10px 14px", borderRadius: 12, background: "rgba(251,191,36,0.14)", border: "1px solid rgba(251,191,36,0.45)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: 12, color: "#fef3c7" }}>
               <span><strong>{isHe ? "משימה חיצונית פעילה:" : "Active External Task:"}</strong> {externalTask.title} ({externalTask.targetAsset}) — {isHe ? "העתקת מפתח חדש? לחץ להדבקה ועדכון:" : "Copied a new key? Paste & update:"}</span>
