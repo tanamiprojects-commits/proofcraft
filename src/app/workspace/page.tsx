@@ -65,7 +65,7 @@ export default function WorkspacePage() {
       const lvl = res.purchasedTrackLevel || 1;
       setPurchasedLevel(lvl);
       setTotalPaidIls(res.totalPaidIls || 0);
-      setSelectedTrack(lvl);
+      setSelectedTrack(1);
       if (res.userId) {
         const uid = res.userId;
         const refreshWs = () => claimReferralBonusForNewUser(uid)
