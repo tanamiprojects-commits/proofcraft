@@ -10,6 +10,7 @@ import GlobalModal from "@/components/GlobalModal";
 import SuggestToolButton from "@/components/SuggestToolButton";
 import ExternalServiceBridge from "@/components/ExternalServiceBridge";
 import StudioVisualArtwork from "@/components/StudioVisualArtwork";
+import ToolkitSponsoredSpotlight from "@/components/ToolkitSponsoredSpotlight";
 import { ActiveBuilderContext, readActiveBuilderContext } from "@/lib/builder-context-bridge";
 
 import { DEV_TOOLS } from "@/lib/dev-toolkit-data";
@@ -101,6 +102,7 @@ export default function ToolkitPage() {
   return (
     <div dir={dir} style={{ textAlign: isHe ? "right" : "left" }}>
       <StudioVisualArtwork variant="toolkit" />
+      <ToolkitSponsoredSpotlight isHe={isHe} />
 
       {toast && (
         <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: 90, background: "#0f172a", border: "1px solid rgba(52,211,153,0.45)", color: "#34d399", padding: "10px 16px", borderRadius: 12, fontSize: 13, fontWeight: 700 }}>

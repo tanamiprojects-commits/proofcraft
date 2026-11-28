@@ -5,7 +5,7 @@ export interface LegalDocumentItem {
   sections: { heading: string; text: string }[];
 }
 
-export const FINTECH_LEGAL_DOCS: LegalDocumentItem[] = [
+export const PLATFORM_LEGAL_DOCS: LegalDocumentItem[] = [
   {
     id: "about",
     title: "About ProofCraft Studio",

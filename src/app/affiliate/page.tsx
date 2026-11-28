@@ -24,6 +24,7 @@ import AffiliateBeginnerAcademy from "@/components/affiliate/AffiliateBeginnerAc
 import LinkLifecycleWorkbench from "@/components/affiliate/LinkLifecycleWorkbench";
 import AffiliateUniversityOS from "@/components/affiliate/AffiliateUniversityOS";
 import AffiliateDigitalBankOS from "@/components/affiliate/AffiliateDigitalBankOS";
+import SmartLinkQrModal from "@/components/affiliate/SmartLinkQrModal";
 import BusinessExitAndTrafficOS from "@/components/affiliate/BusinessExitAndTrafficOS";
 
 const NETWORK_THEME: Record<string, { accent: string; glow: string; badgeHe: string; badgeEn: string }> = {
@@ -49,6 +50,7 @@ export default function AffiliateIncomeHubPage() {
   const [clicks, setClicks] = useState<AffClick[]>([]);
   const [karma, setKarma] = useState<AffKarmaEntry[]>([]);
   const [isPro, setIsPro] = useState(false);
+  const [qrLink, setQrLink] = useState<AffLink | null>(null);
   const [boostCredits, setBoostCredits] = useState(10);
   const [referralCode, setReferralCode] = useState("");
   const [loading, setLoading] = useState(true);
@@ -435,7 +437,8 @@ export default function AffiliateIncomeHubPage() {
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
                     <button type="button" onClick={() => { navigator.clipboard?.writeText(smartUrl); notify(t("Smart link copied!", "הקישור החכם הועתק!")); }} className="btn-ghost" style={{ flex: 1, height: 34, fontSize: 11.5 }}><Copy size={12} /> {t("Copy", "העתק")}</button>
-                    <button type="button" onClick={() => handleCloneLink(lk)} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#fbbf24" }} title={t("Clone A/B Variant", "שכפול גרסת קמפיין A/B")}>{t("A/B Clone", "שכפול A/B")}</button>
+                    <button type="button" onClick={() => setQrLink(lk)} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#38bdf8" }} title="QR Code">QR</button>
+                    <button type="button" onClick={() => handleCloneLink(lk)} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#fbbf24" }} title={t("Clone A/B Variant (Pro)", "שכפול גרסת קמפיין A/B (Pro)")}>{!isPro && <Lock size={11} />} {t("A/B Clone", "שכפול A/B")}</button>
                     <button type="button" onClick={() => setActive360Link(lk)} className="btn-primary" style={{ flex: 1, height: 34, fontSize: 11.5 }}><BarChart3 size={12} /> {t("Ads & 360°", "מודעות ו-360°")}</button>
                   </div>
                 </div>
@@ -490,6 +493,7 @@ export default function AffiliateIncomeHubPage() {
       <Link360Drawer link={active360Link} network={networks.find((n) => n.slug === active360Link?.network_slug)} clicks={clicks} boostCredits={boostCredits} onClose={() => setActive360Link(null)} onUpdated={() => reloadHub(userId)} onNotify={notify} />
       <CustomNetworkModal isOpen={customNetOpen} onClose={() => setCustomNetOpen(false)} userId={userId} onCreated={() => reloadHub(userId)} onNotify={notify} />
       <AffiliateMonetizationModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} userId={userId} defaultEmail={userEmail} onNotify={notify} />
+      <SmartLinkQrModal link={qrLink} originUrl={originUrl} isPro={isPro} isHe={isHe} onClose={() => setQrLink(null)} onUpgradePro={() => setProModalOpen(true)} onNotify={notify} />
 
       <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 80, background: "rgba(10,11,14,0.95)", backdropFilter: "blur(10px)", borderTop: "1px solid rgba(56,189,248,0.3)", padding: "10px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <div style={{ fontSize: 12.5, fontWeight: 800, color: "#e2e8f0" }}>

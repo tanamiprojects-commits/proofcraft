@@ -54,7 +54,14 @@ export default function AffiliateBeginnerAcademy({ isHe, activeStage, onJumpStag
 
   useEffect(() => {
     supabase.from("site_settings").select("value").eq("key", "affiliate_hub_governance").single().then(({ data }) => {
-      if (data?.value) setGov({ ...DEFAULT_GOVERNANCE, ...data.value });
+      if (data?.value) {
+        const merged = { ...DEFAULT_GOVERNANCE, ...data.value };
+        setGov(merged);
+        if (Array.isArray(data.value.custom_faqs) && data.value.custom_faqs.length > 0) {
+          setFaqOpen(true);
+          setOpenIdx(data.value.custom_faqs.length - 1);
+        }
+      }
     });
   }, []);
 

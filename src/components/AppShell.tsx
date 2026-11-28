@@ -10,7 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Crown, ShieldCheck, Home, BookOpen, Layers, Wrench, Users, Briefcase, Globe, Shield, Smartphone,
   Accessibility, MessageCircle, AlertTriangle, Megaphone, LogOut, CheckCircle2, Menu, RotateCcw } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { FINTECH_LEGAL_DOCS, LegalDocumentItem } from "@/lib/legal-docs-data";
+import { PLATFORM_LEGAL_DOCS, LegalDocumentItem } from "@/lib/legal-docs-data";
 import { detectNaturalVisitorLang, setStoredStudioLang } from "@/lib/i18n-engine";
 import GlobalModal from "./GlobalModal";
 import PocketFieldStudio from "./PocketFieldStudio";
@@ -39,7 +39,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [banReason, setBanReason] = useState("");
   const [warningMsg, setWarningMsg] = useState("");
   const [broadcastBanner, setBroadcastBanner] = useState<{ active: boolean; text: string; tone: string }>({ active: false, text: "", tone: "info" });
-  const [legalDocs, setLegalDocs] = useState<LegalDocumentItem[]>(FINTECH_LEGAL_DOCS);
+  const [legalDocs, setLegalDocs] = useState<LegalDocumentItem[]>(PLATFORM_LEGAL_DOCS);
   const [pocketOpen, setPocketOpen] = useState(false); useEffect(() => { const openPocket = () => setPocketOpen(true); window.addEventListener("proofcraft:open-pocket", openPocket); return () => window.removeEventListener("proofcraft:open-pocket", openPocket); }, []);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);

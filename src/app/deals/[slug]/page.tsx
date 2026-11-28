@@ -15,6 +15,7 @@ export default function PublicCuratorDealsPage() {
   const [curatorId, setCuratorId] = useState<string>("");
   const { isHe, dir } = useStudioLang();
   const [curatorName, setCuratorName] = useState<string>("");
+  const [isProCurator, setIsProCurator] = useState<boolean>(false);
   const [links, setLinks] = useState<AffLink[]>([]);
   const [folder, setFolder] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
@@ -70,7 +71,7 @@ export default function PublicCuratorDealsPage() {
       <div className="card-hero" style={{ padding: 22, marginBottom: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <span className="badge-pill" style={{ background: "rgba(52,211,153,0.14)", color: "#34d399", fontSize: 11 }}>
-            <ShieldCheck size={13} /> {isHe ? "לוח דילים והמלצות מאומת" : "VERIFIED CURATOR DEAL STOREFRONT"}
+            <ShieldCheck size={13} /> {isProCurator ? (isHe ? "חנות דילים מאומתת · PRO" : "VERIFIED PRO STOREFRONT") : (isHe ? "לוח דילים והמלצות מאומת" : "VERIFIED CURATOR DEAL STOREFRONT")}
           </span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             {curatorId && <Link href={`/portfolio/${curatorId}`} className="btn-ghost" style={{ height: 34, fontSize: 12 }}>{isHe ? "\u05DC\u05E4\u05D5\u05E8\u05D8\u05E4\u05D5\u05DC\u05D9\u05D5 \u05D4\u05D9\u05D5\u05E6\u05E8" : "Creator Portfolio"}</Link>}
@@ -145,6 +146,17 @@ export default function PublicCuratorDealsPage() {
           <Sparkles size={13} /> {isHe ? "צור לוח דילים בחינם" : "Create My Free Storefront"}
         </Link>
       </div>
+      {!isProCurator && (
+        <div className="card-surface" style={{ marginTop: 22, padding: "14px 18px", borderRadius: 14, background: "linear-gradient(135deg, rgba(56,189,248,0.12) 0%, rgba(15,23,42,0.92) 100%)", border: "1px solid rgba(56,189,248,0.35)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ fontSize: 12.5, color: "#e2e8f0" }}>
+            <Sparkles size={14} color="#38bdf8" style={{ display: "inline", marginInlineEnd: 6 }} />
+            {isHe ? "חנות זו מופעלת בחינם על ידי ProofCraft & Tanami360 — רוצה להקים לוח דילים חכם משלך?" : "Powered free by ProofCraft & Tanami360 — Want to launch your own smart deal storefront?"}
+          </div>
+          <Link href="/affiliate" className="btn-primary" style={{ width: "auto", height: 34, padding: "0 14px", fontSize: 12 }}>
+            {isHe ? "פתח חנות דילים ב-0 ₪" : "Launch Free Storefront"}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

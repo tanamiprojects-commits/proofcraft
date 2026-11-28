@@ -13,6 +13,7 @@ import AdminAffiliateManager from "@/components/affiliate/AdminAffiliateManager"
 import AdminModerationAudit from "@/components/AdminModerationAudit";
 import AdminEcosystemPulse from "@/components/AdminEcosystemPulse";
 import AdminDiagnosticsSuite from "@/components/AdminDiagnosticsSuite";
+import AdminSponsoredSlotCard from "@/components/AdminSponsoredSlotCard";
 import AdminGuideDrawer from "@/components/AdminGuideDrawer";
 import { downloadCsvReport } from "@/lib/csv-export";
 import VerifiedProofsPanel from "@/components/VerifiedProofsPanel";
@@ -436,6 +437,7 @@ export default function AdminCommandCenterPage() {
       {activeTab === "broadcast" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <AdminDiagnosticsSuite />
+          <AdminSponsoredSlotCard onNotify={showMsg} />
           <div className="card-surface" style={{ padding: 18 }}>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: "#f8fafc", marginBottom: 10 }}>{t("Global Live Broadcast Banner", "באנר הודעות חי בכל הפלטפורמה")}</h2>
             <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}>

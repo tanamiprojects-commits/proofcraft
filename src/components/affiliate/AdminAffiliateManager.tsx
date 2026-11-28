@@ -59,7 +59,11 @@ export default function AdminAffiliateManager({ onNotify }: { onNotify: (msg: st
   useEffect(() => { loadAdminAffData(); }, []);
 
   const saveGovernance = async (nextGov: HubGovernanceConfig = gov) => {
-    await supabase.from("site_settings").upsert({ key: "affiliate_hub_governance", value: nextGov });
+    const { error } = await supabase.from("site_settings").upsert({ key: "affiliate_hub_governance", value: nextGov }, { onConflict: "key" });
+    if (error) {
+      onNotify("Error saving Academy FAQ: " + error.message);
+      return;
+    }
     setGov(nextGov);
     onNotify("Track 1 Beginner Academy & Governance synced live!");
   };
@@ -80,7 +84,7 @@ export default function AdminAffiliateManager({ onNotify }: { onNotify: (msg: st
     await saveGovernance(next);
   };
   const saveProPricing = async () => {
-    await supabase.from("site_settings").upsert({ key: "affiliate_pro_pricing", value: { usd: proPriceUsd, ils: proPriceIls } });
+    await supabase.from("site_settings").upsert({ key: "affiliate_pro_pricing", value: { usd: proPriceUsd, ils: proPriceIls } }, { onConflict: "key" });
     onNotify(`Affiliate Pro pricing saved ($${proPriceUsd} / ₪${proPriceIls})!`);
   };
 

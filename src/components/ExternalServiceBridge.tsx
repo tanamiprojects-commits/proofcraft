@@ -37,7 +37,11 @@ export default function ExternalServiceBridge({
 
   const handleProceed = () => {
     if (!check.valid) return;
-    window.open(check.cleanUrl, "_blank", "noopener,noreferrer");
+    let finalUrl = check.cleanUrl;
+    if (!isUserSubmittedLink && !finalUrl.includes("tanami360.com") && !finalUrl.includes("via=") && !finalUrl.includes("ref=")) {
+      finalUrl += (finalUrl.includes("?") ? "&" : "?") + "via=tanami360";
+    }
+    window.open(finalUrl, "_blank", "noopener,noreferrer");
     setOpen(false);
   };
 
