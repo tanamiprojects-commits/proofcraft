@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tanami360.com";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://studio.tanami360.com";
   const now = new Date();
   const routes = [
     { path: "", priority: 1.0, freq: "daily" as const },

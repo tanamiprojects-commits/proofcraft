@@ -158,7 +158,7 @@ export default function AffiliateIncomeHubPage() {
     const cleanUrl = newUrl.trim();
     if (cleanTitle.length < 4 || !cleanUrl.startsWith("https://")) return notify(t("Enter a valid product title and HTTPS link.", "נא להזין כותרת מוצר תקינה וקישור HTTPS מאובטח."));
     const slug = generateSmartSlug(cleanTitle);
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://studio.tanami360.com";
     const generatedAds = buildMultiChannelAdCopy({
       title: cleanTitle, price: sanitizePlainText(newPrice, 30), benefit: sanitizePlainText(newSummary, 180),
       smartUrl: `${origin}/go/${slug}`, isAmazon: newNetSlug === "amazon", isHe,
@@ -181,7 +181,7 @@ export default function AffiliateIncomeHubPage() {
     if (!isPro && links.length >= 3) { setProModalOpen(true); return; }
     const variantTitle = sanitizePlainText(`${src.product_title} (A/B)`, 110);
     const slug = generateSmartSlug(`${src.slug}-ab-${Date.now().toString(36).slice(-3)}`);
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://studio.tanami360.com";
     const generatedAds = buildMultiChannelAdCopy({
       title: variantTitle,
       price: "",
@@ -207,7 +207,7 @@ export default function AffiliateIncomeHubPage() {
   const folders = ["ALL", ...Array.from(new Set(links.map((l) => l.folder_name)))];
   const visibleLinks = links.filter((l) => folderFilter === "ALL" || l.folder_name === folderFilter);
   const totalClicks = links.reduce((sum, l) => sum + (l.click_count || 0), 0);
-  const originUrl = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
+  const originUrl = typeof window !== "undefined" ? window.location.origin : "https://studio.tanami360.com";
 
   const loadingBanner = loading ? (<div style={{ padding: "10px 14px", marginBottom: 14, borderRadius: 12, background: "rgba(56,189,248,0.1)", border: "1px solid rgba(56,189,248,0.28)", color: "#38bdf8", fontSize: 12.5, fontWeight: 700 }}>{t("Syncing live affiliate networks & links...", "מסנכרן רשתות שותפים וקישורים בזמן אמת...")}</div>) : null;
 

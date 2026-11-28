@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://tanami360.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://studio.tanami360.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -60,7 +60,7 @@ const JSON_LD = {
   isPartOf: {
     "@type": "Organization",
     name: "Tanami360 Studio",
-    url: "https://tanami360.com",
+    url: "https://studio.tanami360.com",
   },
   offers: {
     "@type": "Offer",

@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin", "/api/", "/auth"],
       },
     ],
-    sitemap: "https://vercel.app/sitemap.xml",
+    sitemap: "https://tanami360.com",
   };
 }
