@@ -10,6 +10,7 @@ import { getActiveUserProfile, TrackProjectEntry } from "@/lib/cloud-store";
 import { BuilderProfile, DEFAULT_PROFILE } from "@/lib/proofcraft-store";
 import { useStudioLang } from "@/lib/i18n-engine";
 import Track1AcademyStudio from "@/components/Track1AcademyStudio";
+import LiveUrlHealthChecker from "@/components/LiveUrlHealthChecker";
 import WorkspaceProgressRibbon from "@/components/WorkspaceProgressRibbon";
 import Track2AcademyStudio from "@/components/Track2AcademyStudio";
 import Track3AcademyStudio from "@/components/Track3AcademyStudio";
@@ -211,6 +212,7 @@ export default function WorkspacePage() {
 
         {isTrackUnlocked ? (
           <>
+            <LiveUrlHealthChecker isHe={isHe} onNotify={showNotify} />
             <WorkspaceProgressRibbon trackProjects={trackProjects} selectedTrack={selectedTrack} onSelectTrack={setSelectedTrack} />
           {selectedTrack === 1 && <Track1AcademyStudio userId={userId} profile={profile} setProfile={setProfile} trackProjects={trackProjects} setTrackProjects={setTrackProjects} onNotify={showNotify} />}
             {selectedTrack === 2 && <Track2AcademyStudio userId={userId} profile={profile} setProfile={setProfile} trackProjects={trackProjects} setTrackProjects={setTrackProjects} onNotify={showNotify} />}

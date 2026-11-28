@@ -75,6 +75,11 @@ const JSON_LD = {
   ],
   description:
     "Bilingual AI engineering studio, browser-encrypted Zero-Knowledge vault, smart context packet generator, and verified affiliate ecosystem.",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: `${SITE_URL}/toolkit?q={search_term_string}`,
+    "query-input": "required name=search_term_string",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

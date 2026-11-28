@@ -25,6 +25,7 @@ import LinkLifecycleWorkbench from "@/components/affiliate/LinkLifecycleWorkbenc
 import AffiliateUniversityOS from "@/components/affiliate/AffiliateUniversityOS";
 import AffiliateDigitalBankOS from "@/components/affiliate/AffiliateDigitalBankOS";
 import SmartLinkQrModal from "@/components/affiliate/SmartLinkQrModal";
+import SocialSharePreviewCard from "@/components/affiliate/SocialSharePreviewCard";
 import BusinessExitAndTrafficOS from "@/components/affiliate/BusinessExitAndTrafficOS";
 
 const NETWORK_THEME: Record<string, { accent: string; glow: string; badgeHe: string; badgeEn: string }> = {
@@ -454,6 +455,9 @@ export default function AffiliateIncomeHubPage() {
             <h2 style={{ fontSize: 18, fontWeight: 900, color: "#f8fafc", marginBottom: 4 }}>{t("Launch Your Deals Across Social Channels", "הפץ את הקישורים החכמים שלך ברשתות החברתיות בלחיצה")}</h2>
             <p style={{ fontSize: 13, color: "#94a3b8", marginBottom: 14 }}>{t("Use the Smart Campaign Launcher below or pick any link from your portfolio to copy ready-made posts.", "השתמש באשף ההפצה למטה או בחר קישור מתיק הנכסים שלך כדי להעתיק פוסטים מוכנים לוואטסאפ, פייסבוק ורילס.")}</p>
             <SmartCampaignLauncher userId={userId} context="affiliate" />
+          </div>
+          <SocialSharePreviewCard links={links} originUrl={originUrl} isHe={isHe} onNotify={notify} />
+          <div style={{ display: "none" }}>
           </div>
           <BusinessExitAndTrafficOS userId={userId} links={links} accounts={accounts} originUrl={originUrl} isHe={isHe} onNotify={notify} />
           <ReferralRewardCard referralCode={referralCode} isHe={isHe} />
