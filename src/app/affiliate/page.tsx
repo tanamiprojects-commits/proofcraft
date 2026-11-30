@@ -28,6 +28,7 @@ import SmartLinkQrModal from "@/components/affiliate/SmartLinkQrModal";
 import SocialSharePreviewCard from "@/components/affiliate/SocialSharePreviewCard";
 import StarterStorefrontPack from "@/components/affiliate/StarterStorefrontPack";
 import BusinessExitAndTrafficOS from "@/components/affiliate/BusinessExitAndTrafficOS";
+import Affiliate360GrowthGuide from "@/components/affiliate/Affiliate360GrowthGuide";
 
 const NETWORK_THEME: Record<string, { accent: string; glow: string; badgeHe: string; badgeEn: string }> = {
   aliexpress: { accent: "#fb923c", glow: "rgba(251, 146, 60, 0.22)", badgeHe: "אישור מיידי · מומלץ למתחילים", badgeEn: "Instant Approval · Beginner Friendly" },
@@ -458,6 +459,7 @@ export default function AffiliateIncomeHubPage() {
             <p style={{ fontSize: 13, color: "#94a3b8", marginBottom: 14 }}>{t("Use the Smart Campaign Launcher below or pick any link from your portfolio to copy ready-made posts.", "השתמש באשף ההפצה למטה או בחר קישור מתיק הנכסים שלך כדי להעתיק פוסטים מוכנים לוואטסאפ, פייסבוק ורילס.")}</p>
             <SmartCampaignLauncher userId={userId} context="affiliate" />
           </div>
+          <Affiliate360GrowthGuide links={links} clicks={clicks} originUrl={originUrl} isHe={isHe} onNotify={notify} />
           <SocialSharePreviewCard links={links} originUrl={originUrl} isHe={isHe} onNotify={notify} />
           <div style={{ display: "none" }}>
           </div>

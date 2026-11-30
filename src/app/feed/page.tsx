@@ -1,225 +1,251 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { Flame, ShieldCheck, ExternalLink, Sparkles, Plus, ThumbsUp, Layers, Tag, Package } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useStudioLang } from "@/lib/i18n-engine";
-import { sanitizePlainText } from "@/lib/security-utils";
-import ViralShareBar from "@/components/ViralShareBar";
-import FeedBoostButton from "@/components/FeedBoostButton";
+import {
+  DecodedBentoPost,
+  decodeBentoRow,
+  encodeBentoSummary,
+} from "@/lib/bento-feed-engine";
+import BentoCardBuilder, { AffiliateQuickItem } from "@/components/feed/BentoCardBuilder";
+import BentoShowcaseCard from "@/components/feed/BentoShowcaseCard";
 
-interface FeedPostRow {
-  user_id?: string | null;
-  id: string;
-  author_name: string;
-  track_level: number;
-  project_title: string;
-  live_url: string;
-  summary: string;
-  post_type?: string;
-  lang_code?: string;
-  price_badge?: string;
-  boost_credits?: number;
-  created_at: string;
-}
-
-const SEED_FEED_POSTS: FeedPostRow[] = [
+const FALLBACK_ROWS = [
   {
-    id: "seed-build-1",
-    author_name: "ProofCraft Studio",
-    track_level: 4,
-    project_title: "סטודיו חבילות ההקשר ופענוח OCR — ProofCraft Context Studio",
+    id: "seed-1",
+    author_name: "Tanami360",
+    project_title: "ProofCraft Smart Feed & Bento Studio",
     live_url: "https://tanami360.com",
-    summary: "מערכת חכמה לאריזת קבצי קוד, תמונות מסך ולוגי שגיאות מקומית בדפדפן עם הסתרת מפתחות אוטומטית עבור צ׳אט AI.",
+    summary: "אולפן שיווק אורגני, כרטיסי Bento אחידים ומקרן שקופיות עם הקלטת קול מובנית.",
     post_type: "build_proof",
-    lang_code: "he",
-    price_badge: "חינם · v4.0",
+    price_badge: "v128 LIVE",
     boost_credits: 24,
-    created_at: "2026-11-28T00:00:00Z",
   },
   {
-    id: "seed-deal-1",
-    author_name: "Tanami360 Deals",
-    track_level: 1,
-    project_title: "מרכז השותפים 360° — השוואת רשתות ויצירת מודעות בלחיצה",
+    id: "seed-2",
+    author_name: "Affiliate360",
+    project_title: "חבילת שותפים מאומתת + כלי AI לעסקים",
     live_url: "https://tanami360.com",
-    summary: "חיבור מהיר לעליאקספרס, אמזון, Temu ורשתות ישראליות עם כללי בטיחות למניעת חסימה ומחולל קופי לוואטסאפ ופייסבוק.",
+    summary: "ייבוא קישורי שותפים בלחיצה, תבניות המרה מהירות ושיתוף חכם לוואטסאפ.",
     post_type: "verified_deal",
-    lang_code: "he",
-    price_badge: "100% חינם",
+    price_badge: "🔥 מומלץ",
     boost_credits: 18,
-    created_at: "2026-11-28T00:00:00Z",
-  },
-  {
-    id: "seed-bundle-1",
-    author_name: "ProofCraft Security",
-    track_level: 3,
-    project_title: "כספת סודות, סיסמאות והקשר מוצפנת (AES-256 Zero-Knowledge)",
-    live_url: "https://tanami360.com",
-    summary: "שמירה מקומית מוצפנת בדפדפן לסיסמאות, מפתחות פרויקטים וביטויי שחזור של קריפטו ללא שליחת מפתחות לשרת.",
-    post_type: "deal_bundle",
-    lang_code: "he",
-    price_badge: "AES-256",
-    boost_credits: 15,
-    created_at: "2026-11-28T00:00:00Z",
   },
 ];
 
-export default function ExpandedMarketingFeedPage() {
-  const { isHe, dir, t } = useStudioLang();
-  const [posts, setPosts] = useState<FeedPostRow[]>(SEED_FEED_POSTS);
-  const [filterType, setFilterType] = useState<string>("all");
-  const [userId, setUserId] = useState<string | null>(null);
-  const [userName, setUserName] = useState<string>("");
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [postType, setPostType] = useState<"build_proof" | "verified_deal" | "deal_bundle">("verified_deal");
-  const [title, setTitle] = useState("");
-  const [url, setUrl] = useState("");
-  const [priceBadge, setPriceBadge] = useState("");
-  const [summary, setSummary] = useState("");
-  const [toast, setToast] = useState("");
+export default function FeedPage() {
+  const { lang } = useStudioLang();
+  const isHe = lang === "he";
 
-  const notify = (m: string) => { setToast(m); setTimeout(() => setToast(""), 3200); };
+  const [posts, setPosts] = useState<DecodedBentoPost[]>([]);
+  const [affiliateLinks, setAffiliateLinks] = useState<AffiliateQuickItem[]>([]);
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<DecodedBentoPost | null>(null);
+  const [filterPreset, setFilterPreset] = useState<string>("all");
 
-  const loadPosts = async () => {
-    const { data } = await supabase.from("feed_posts").select("*").eq("is_approved", true).order("boost_credits", { ascending: false }).order("created_at", { ascending: false }).limit(50);
-    if (data && data.length > 0) setPosts(data as FeedPostRow[]);
-  };
+  const [a11yOpen, setA11yOpen] = useState(false);
+  const [largeText, setLargeText] = useState(false);
+  const [highContrast, setHighContrast] = useState(false);
+  const [stopMotion, setStopMotion] = useState(false);
+
+  const loadFeed = useCallback(async () => {
+    try {
+      const res = await fetch("/api/feed", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        const rows = Array.isArray(data?.posts) ? data.posts : Array.isArray(data) ? data : [];
+        if (rows.length > 0) {
+          setPosts(rows.map((r: Parameters<typeof decodeBentoRow>[0]) => decodeBentoRow(r, isHe)));
+          return;
+        }
+      }
+    } catch { /* fallback below */ }
+    setPosts(FALLBACK_ROWS.map((r) => decodeBentoRow(r, isHe)));
+  }, [isHe]);
 
   useEffect(() => {
-    loadPosts(); const onSync = () => loadPosts(); window.addEventListener("proofcraft:sync-now", onSync);
-    supabase.auth.getUser().then(async ({ data }) => {
-      const u = data.user;
-      if (!u) return;
-      setUserId(u.id);
-      const { data: prof } = await supabase.from("profiles").select("full_name").eq("id", u.id).single();
-      setUserName(prof?.full_name || (u.email ? u.email.split("@") : "Builder"));
-    });
-  }, []);
+    loadFeed();
+    try {
+      const rawAff = localStorage.getItem("proofcraft_affiliate_links");
+      if (rawAff) {
+        const parsed = JSON.parse(rawAff);
+        if (Array.isArray(parsed)) setAffiliateLinks(parsed);
+      }
+    } catch { /* ignore */ }
+  }, [loadFeed]);
 
-  const handlePublish = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userId) return notify(t("Sign in to publish to the marketing & proof wall.", "התחבר כדי לפרסם לקיר השיווק והפידבק."));
-    if (!url.trim().startsWith("https://")) return notify(t("Only HTTPS URLs are permitted.", "מותרות רק כתובות HTTPS מאובטחות."));
-    await supabase.from("feed_posts").insert({
-      author_name: userName, track_level: 2, project_title: sanitizePlainText(title, 110),
-      live_url: url.trim(), summary: sanitizePlainText(summary, 280), post_type: postType,
-      lang_code: isHe ? "he" : "en", price_badge: sanitizePlainText(priceBadge, 40), boost_credits: 5, is_approved: true,
+  const handleSaveCard = async (payload: {
+    id?: string;
+    author_name: string;
+    project_title: string;
+    live_url: string;
+    summary: string;
+    post_type: string;
+    price_badge: string | null;
+  }) => {
+    const newRow = {
+      id: payload.id || `local-${Date.now()}`,
+      ...payload,
+      boost_credits: 10,
+      created_at: new Date().toISOString(),
+    };
+    setPosts((prev) => {
+      const decoded = decodeBentoRow(newRow, isHe);
+      return payload.id ? prev.map((p) => (p.id === payload.id ? decoded : p)) : [decoded, ...prev];
     });
-    setTitle(""); setUrl(""); setPriceBadge(""); setSummary(""); setComposerOpen(false);
-    await loadPosts(); const onSync = () => loadPosts(); window.addEventListener("proofcraft:sync-now", onSync);
-    notify(t("Published to the Organic Marketing & Proof Wall!", "הפרסום עלה לקיר השיווק והפידבק האורגני!"));
+    setBuilderOpen(false);
+    setEditingPost(null);
+    try {
+      await fetch("/api/feed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch { /* optimistic UI preserved */ }
   };
 
-  const handleBoostVote = async (post: FeedPostRow) => {
-    await supabase.from("feed_posts").update({ boost_credits: (post.boost_credits || 0) + 2 }).eq("id", post.id);
-    await loadPosts(); const onSync = () => loadPosts(); window.addEventListener("proofcraft:sync-now", onSync);
-    notify(t("Community verification recorded (+2 Boost Score)!", "האימות הקהילתי נרשם (+2 נקודות חשיפה)!"));
+  const handleVerifyBoost = (postId: string) => {
+    setPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, boost_credits: p.boost_credits + 2, isFeatured: p.boost_credits + 2 >= 15 } : p))
+    );
   };
-  const langFiltered = posts.filter((p) => !p.lang_code || p.lang_code === (isHe ? "he" : "en"));
-  const displayedPosts = (langFiltered.length > 0 ? langFiltered : posts).filter((p) => filterType === "all" || (p.post_type || "build_proof") === filterType);
+
+  const handleCloneTemplate = (post: DecodedBentoPost) => {
+    setEditingPost({
+      ...post,
+      id: "",
+      project_title: `${post.project_title} (${isHe ? "עותק" : "Copy"})`,
+    });
+    setBuilderOpen(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleAddFeedback = (postId: string, note: string) => {
+    setPosts((prev) =>
+      prev.map((p) => {
+        if (p.id !== postId) return p;
+        const nextNotes = [...(p.spec.feedbackNotes || []), { author: isHe ? "חבר קהילה" : "Member", text: note, createdAt: new Date().toISOString() }];
+        const nextSpec = { ...p.spec, feedbackNotes: nextNotes };
+        encodeBentoSummary(p.cleanSummary, nextSpec);
+        return { ...p, spec: nextSpec };
+      })
+    );
+  };
+  const filteredPosts = useMemo(() => {
+    if (filterPreset === "all") return posts;
+    return posts.filter((p) => p.spec.preset === filterPreset);
+  }, [posts, filterPreset]);
 
   return (
-    <div dir={dir} style={{ textAlign: isHe ? "right" : "left" }}>
-      {toast && <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: 95, background: "#0f172a", border: "1px solid rgba(52,211,153,0.45)", color: "#34d399", padding: "10px 16px", borderRadius: 12, fontSize: 13, fontWeight: 700 }}>{toast}</div>}
-
-      <div className="card-hero" style={{ padding: 22, marginBottom: 18 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
-          <span className="badge-pill" style={{ background: "rgba(52,211,153,0.14)", color: "#34d399", fontSize: 11 }}>
-            <Flame size={13} /> {t("ORGANIC MARKETING & PROOF-OF-EXECUTION WALL", "קיר השיווק האורגני והוכחות הביצוע")}
-          </span>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => window.open("/context-studio?floating=1", "pcContextFloat", "width=460,height=760")} className="btn-ghost" style={{ height: 36, fontSize: 12, color: "#a5b4fc", borderColor: "rgba(129,140,248,0.35)" }}><Sparkles size={13} /> {t("Floating Context Studio", "סטודיו הקשר צף")}</button><Link href="/affiliate" className="btn-ghost" style={{ height: 36, fontSize: 12, color: "#38bdf8" }}>{t("Manage Smart Links", "ניהול קישורים חכמים")}</Link>
-            <button type="button" onClick={() => setComposerOpen(!composerOpen)} className="btn-primary" style={{ width: "auto", height: 36, padding: "0 16px", fontSize: 12 }}>
-              <Plus size={14} /> {t("Publish Deal or Live Build", "פרסם דיל או מערכת חיה")}
-            </button>
-          </div>
-        </div>
-
-        <h1 style={{ fontSize: 22, fontWeight: 900, color: "#f8fafc", marginBottom: 6 }}>
-          {t("Verified AI Deployments, Partner Deals & Curated Bundles", "מערכות AI חיות, דילים מאומתים ואוספי כלים נבחרים")}
-        </h1>
-        <p style={{ fontSize: 13, color: "#cbd5e1", marginBottom: 14 }}>
-          {t("Every post is HTTPS-verified. Community members earn Boost Credits by verifying active deals and live deployments.", "כל פרסום מאומת ב-HTTPS. חברי הקהילה צוברים נקודות חשיפה על אימות דילים ומערכות חיות.")}
-        </p>
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {[
-            { id: "all", label: t("All Showcase Posts", "כל הפרסומים") },
-            { id: "verified_deal", label: t("Verified Partner Deals", "דילים מאומתים (שותפים)") },
-            { id: "build_proof", label: t("Live AI Systems", "מערכות AI חיות") },
-            { id: "deal_bundle", label: t("Curated Bundles", "אוספים וחבילות כלים") },
-          ].map((tab) => (
-            <button key={tab.id} type="button" onClick={() => setFilterType(tab.id)} className={filterType === tab.id ? "btn-primary" : "btn-ghost"} style={{ width: "auto", height: 34, padding: "0 14px", fontSize: 12 }}>
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div style={{ marginBottom: 16, padding: "10px 14px", borderRadius: 12, background: "rgba(15,23,42,0.75)", border: "1px solid rgba(251,191,36,0.25)", fontSize: 12, color: "#cbd5e1", display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center" }}><strong style={{ color: "#fbbf24" }}>{t("How Boost Credits Work:", "איך צוברים נקודות חשיפה:")}</strong><span>{t("• +5 Boost on new HTTPS post", "• +5 נק׳ על פרסום חדש מאומת ב-HTTPS")}</span><span>{t("• +2 Boost per community verification", "• +2 נק׳ על כל אימות מחבר קהילה")}</span><span>{t("• Top-scored posts pin to the top", "• הפרסומים המובילים ננעצים בראש הקיר")}</span></div>{composerOpen && (
-        <form onSubmit={handlePublish} className="card-surface" style={{ padding: 18, marginBottom: 18, display: "flex", flexDirection: "column", gap: 10, border: "1px solid rgba(56,189,248,0.4)" }}>
-          <div style={{ fontSize: 14, fontWeight: 900, color: "#f8fafc" }}>{t("Publish to Organic Marketing Wall", "פרסום חדש לקיר השיווק והקהילה")}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 8 }}>
-            <select value={postType} onChange={(e) => setPostType(e.target.value as "build_proof" | "verified_deal" | "deal_bundle")} className="input-dark" style={{ fontSize: 13 }}>
-              <option value="verified_deal">{t("Verified Partner Deal", "דיל שותפים מאומת")}</option>
-              <option value="build_proof">{t("Live AI System Proof", "הוכחת בניית מערכת AI")}</option>
-              <option value="deal_bundle">{t("Curated Tool / Deal Bundle", "חבילת כלים / דילים משותפת")}</option>
-            </select>
-            <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("Headline / Product Name", "כותרת הפרסום / שם המוצר")} className="input-dark" style={{ fontSize: 13 }} />
-            <input type="text" value={priceBadge} onChange={(e) => setPriceBadge(e.target.value)} placeholder={t("Price or Tier Tag (e.g. $49 / 30% Off)", "תג מחיר או דרגה (לדוגמה ₪149 / 30% הנחה)")} className="input-dark" style={{ fontSize: 13 }} />
-            <input type="url" dir="ltr" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." className="input-dark" style={{ fontSize: 13, textAlign: "left" }} />
-          </div>
-          <textarea rows={2} required value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={t("Key value, benefits & disclosure...", "תיאור הערך המרכזי, היתרונות וגילוי נאות...")} className="input-dark" style={{ fontSize: 13 }} />
-          <button type="submit" className="btn-primary" style={{ width: "auto", alignSelf: "flex-start", padding: "0 20px", height: 40, fontSize: 13 }}>
-            <Sparkles size={14} /> {t("Publish Now", "פרסם עכשיו")}
-          </button>
-        </form>
+    <main
+      dir={isHe ? "rtl" : "ltr"}
+      style={{
+        minHeight: "100vh",
+        padding: "24px 16px 64px",
+        maxWidth: "1240px",
+        margin: "0 auto",
+        fontSize: largeText ? "112%" : "100%",
+        filter: highContrast ? "contrast(1.22)" : "none",
+      }}
+    >
+      {stopMotion && (
+        <style>{`*, *::before, *::after { animation: none !important; transition: none !important; }`}</style>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
-        {displayedPosts.map((p) => {
-          const pType = p.post_type || "build_proof";
-          const TypeIcon = pType === "verified_deal" ? Tag : pType === "deal_bundle" ? Package : Layers;
-          return (
-            <div key={p.id} className="card-surface" style={{ padding: 20, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-                  <span className="badge-pill" style={{ fontSize: 10.5, background: pType === "verified_deal" ? "rgba(52,211,153,0.16)" : "rgba(56,189,248,0.16)", color: pType === "verified_deal" ? "#34d399" : "#38bdf8" }}>
-                    <TypeIcon size={12} /> {pType === "verified_deal" ? t("VERIFIED DEAL", "דיל מאומת") : pType === "deal_bundle" ? t("CURATED BUNDLE", "חבילה נבחרת") : t("LIVE AI SYSTEM", "מערכת AI חיה")}
-                  </span>
-                  {p.price_badge && <span className="badge-pill" style={{ fontSize: 11, background: "rgba(251,191,36,0.16)", color: "#fbbf24", fontWeight: 800 }}>{p.price_badge}</span>}
-                </div>
-                <h2 style={{ fontSize: 17, fontWeight: 900, color: "#f8fafc", lineHeight: 1.35, marginBottom: 8 }}>{p.project_title}</h2>
-                <p style={{ fontSize: 13, color: "#cbd5e1", lineHeight: 1.6, marginBottom: 10 }}>{p.summary}</p>
-                <div style={{ fontSize: 11.5, color: "#94a3b8" }}>
-                  <ShieldCheck size={12} color="#34d399" style={{ display: "inline", marginInlineEnd: 4 }} />
-                  {p.author_name} · <strong style={{ color: "#fbbf24" }}>{p.boost_credits || 0} Boost</strong>
-                </div>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-                <a href={p.live_url} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ height: 34, padding: "0 12px", fontSize: 12, fontWeight: 700, color: "#38bdf8", background: "rgba(56,189,248,0.10)", borderColor: "rgba(56,189,248,0.35)", whiteSpace: "nowrap" }}>
-                  <span>{t("Inspect & Open", "צפה ופתח")}</span> <ExternalLink size={13} />
-                </a>
-                <button type="button" onClick={() => handleBoostVote(p)} className="btn-ghost" style={{ height: 34, padding: "0 11px", fontSize: 12, color: "#34d399", whiteSpace: "nowrap" }}>
-                  <ThumbsUp size={13} /> {t("Verify (+2)", "אמת")}
-                </button>
-                <FeedBoostButton postId={p.id} postTitle={p.project_title} currentBoost={p.boost_credits || 0} userId={userId} isHe={isHe} onBoosted={loadPosts} onNotify={notify} />
-                <Link href={p.user_id ? `/portfolio/${p.user_id}` : "/creators"} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#cbd5e1", whiteSpace: "nowrap" }}>
-                  {t("Portfolio", "תיק עבודות")}
-                </Link>
-                <Link href={p.user_id ? `/deals/${p.user_id}` : "/affiliate"} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#fbbf24", whiteSpace: "nowrap" }}>
-                  {t("Storefront", "חנות דילים")}
-                </Link>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "14px", marginBottom: "22px", paddingBottom: "16px", borderBottom: "1px solid rgba(51,65,85,0.5)" }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: "1.65rem", fontWeight: 900, color: "#f8fafc" }}>
+            {isHe ? "✨ לוח החשיפה והתבניות של ProofCraft" : "✨ ProofCraft Bento Showcase & Feed"}
+          </h1>
+          <p style={{ margin: "4px 0 0", fontSize: "0.9rem", color: "#94a3b8" }}>
+            {isHe ? "כרטיסים חכמים, סרטוני שקופיות עם קול, ושיווק אורגני מאומת." : "Smart cards, voice-synced slide stories, and verified organic growth."}
+          </p>
+        </div>
 
-                <div style={{ width: "100%", paddingTop: 6, borderTop: "1px dashed rgba(255,255,255,0.07)" }}>
-                  <ViralShareBar title={p.project_title} url={p.live_url} isHe={isHe} compact />
-                </div>              </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", position: "relative" }}>
+          <button
+            type="button"
+            onClick={() => setA11yOpen((o) => !o)}
+            aria-label={isHe ? "תפריט נגישות" : "Accessibility menu"}
+            style={{ padding: "9px 13px", borderRadius: "12px", background: "rgba(15,23,42,0.9)", color: "#e2e8f0", border: "1px solid #334155", cursor: "pointer", fontSize: "0.85rem", fontWeight: 700 }}
+          >
+            ♿ {isHe ? "נגישות" : "A11y"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setEditingPost(null); setBuilderOpen((b) => !b); }}
+            style={{ padding: "10px 18px", borderRadius: "12px", background: "linear-gradient(135deg, #38bdf8, #818cf8)", color: "#090d16", fontWeight: 900, border: 0, cursor: "pointer", fontSize: "0.9rem" }}
+          >
+            {builderOpen ? (isHe ? "✕ סגור אולפן" : "✕ Close Builder") : (isHe ? "+ צור כרטיס פרסום חדש" : "+ Create New Card")}
+          </button>
+
+          {a11yOpen && (
+            <div style={{ position: "absolute", top: "48px", insetInlineEnd: 0, zIndex: 40, width: "220px", padding: "12px", borderRadius: "14px", background: "#0f172a", border: "1px solid #475569", boxShadow: "0 16px 36px rgba(0,0,0,0.55)", display: "grid", gap: "8px" }}>
+              <button type="button" onClick={() => setLargeText((v) => !v)} style={{ padding: "7px 10px", borderRadius: "8px", background: largeText ? "#38bdf8" : "#1e293b", color: largeText ? "#090d16" : "#f8fafc", border: 0, textAlign: "start", cursor: "pointer", fontSize: "0.82rem", fontWeight: 700 }}>
+                A+ {isHe ? "הגדלת טקסט" : "Larger Text"}
+              </button>
+              <button type="button" onClick={() => setHighContrast((v) => !v)} style={{ padding: "7px 10px", borderRadius: "8px", background: highContrast ? "#fbbf24" : "#1e293b", color: highContrast ? "#090d16" : "#f8fafc", border: 0, textAlign: "start", cursor: "pointer", fontSize: "0.82rem", fontWeight: 700 }}>
+                ◐ {isHe ? "ניגודיות גבוהה" : "High Contrast"}
+              </button>
+              <button type="button" onClick={() => setStopMotion((v) => !v)} style={{ padding: "7px 10px", borderRadius: "8px", background: stopMotion ? "#34d399" : "#1e293b", color: stopMotion ? "#090d16" : "#f8fafc", border: 0, textAlign: "start", cursor: "pointer", fontSize: "0.82rem", fontWeight: 700 }}>
+                ⏸ {isHe ? "עצירת אנימציות" : "Stop Animations"}
+              </button>
             </div>
-          );
-        })}
+          )}
+        </div>
+      </header>
+
+      {builderOpen && (
+        <BentoCardBuilder
+          isHe={isHe}
+          editingPost={editingPost}
+          affiliateLinks={affiliateLinks}
+          onSaved={handleSaveCard}
+          onCancel={() => { setBuilderOpen(false); setEditingPost(null); }}
+        />
+      )}
+
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "18px" }}>
+        {[
+          { id: "all", labelHe: "הכל", labelEn: "All" },
+          { id: "hot_deal", labelHe: "🔥 דילים ושותפים", labelEn: "🔥 Hot Deals" },
+          { id: "ai_build", labelHe: "🚀 מערכות AI", labelEn: "🚀 AI Systems" },
+          { id: "pro_service", labelHe: "⭐ שירותים", labelEn: "⭐ Services" },
+          { id: "content_pack", labelHe: "💎 חבילות תוכן", labelEn: "💎 Content Packs" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilterPreset(tab.id)}
+            style={{
+              padding: "6px 14px",
+              borderRadius: "999px",
+              border: filterPreset === tab.id ? "1px solid #38bdf8" : "1px solid #1e293b",
+              background: filterPreset === tab.id ? "rgba(56,189,248,0.16)" : "rgba(15,23,42,0.7)",
+              color: filterPreset === tab.id ? "#38bdf8" : "#94a3b8",
+              fontSize: "0.82rem",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            {isHe ? tab.labelHe : tab.labelEn}
+          </button>
+        ))}
       </div>
-    </div>
+
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))", gap: "18px", gridAutoRows: "1fr", alignItems: "stretch" }}>
+        {filteredPosts.map((post) => (
+          <BentoShowcaseCard
+            key={post.id}
+            post={post}
+            isHe={isHe}
+            onVerifyBoost={handleVerifyBoost}
+            onCloneTemplate={handleCloneTemplate}
+            onAddFeedback={handleAddFeedback}
+          />
+        ))}
+      </section>
+    </main>
   );
 }
