@@ -6,6 +6,7 @@ import {
   QUICK_FEEDBACK_CHIPS_EN,
   QUICK_FEEDBACK_CHIPS_HE,
   UnifiedGrowthPost,
+  calculateTrustScore,
   getHealthStatus,
   playStudioSound,
   resolveVideoEmbed,
@@ -18,7 +19,8 @@ interface BentoShowcaseCardProps {
   onTrackClick: (id: string) => void;
   onTrackShare: (id: string) => void;
   onRenew: (id: string) => void;
-  onAddFeedback: (id: string, badge: string, text: string) => void; onDelete?: (id: string) => void;
+  onAddFeedback: (id: string, badge: string, text: string) => void;
+  onDelete?: (id: string) => void;
 }
 
 export default function BentoShowcaseCard({
@@ -28,19 +30,27 @@ export default function BentoShowcaseCard({
   onTrackClick,
   onTrackShare,
   onRenew,
-  onAddFeedback, onDelete,
+  onAddFeedback,
+  onDelete,
 }: BentoShowcaseCardProps) {
   const [slideIdx, setSlideIdx] = useState(0);
+  const [capIdx, setCapIdx] = useState(0);
   const [playingVoice, setPlayingVoice] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [customFeedback, setCustomFeedback] = useState("");
-  const [copiedMsg, setCopiedMsg] = useState(false); const [imgBroken, setImgBroken] = useState(false); const [hovered, setHovered] = useState(false); const videoRef = useRef<HTMLVideoElement | null>(null); const [capIdx, setCapIdx] = useState(0);
+  const [copiedMsg, setCopiedMsg] = useState(false);
+  const [imgBroken, setImgBroken] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const meta = ASSET_META[post.assetKind] || ASSET_META.affiliate_link;
   const health = getHealthStatus(post.expiresAt);
-  const previewImgCheck = post.imageUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.imageUrl)?.imageUrl || "" : ""); const targetMediaUrl = post.videoUrl || (!previewImgCheck ? post.liveUrl : ""); const video = resolveVideoEmbed(targetMediaUrl, hovered);
+  const trustScore = calculateTrustScore(post);
   const hasSlides = Array.isArray(post.slides) && post.slides.length > 0;
   const currentSlide = hasSlides ? post.slides[slideIdx % post.slides.length] : null;
+  const previewImgCheck = post.imageUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.imageUrl)?.imageUrl || "" : "");
+  const targetMediaUrl = post.videoUrl || (!previewImgCheck ? post.liveUrl : "");
+  const video = resolveVideoEmbed(targetMediaUrl, hovered);
   const voiceUrl = post.audioTrackUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.voiceDataUrl)?.voiceDataUrl || "" : "");
 
   useEffect(() => {
@@ -106,7 +116,9 @@ export default function BentoShowcaseCard({
     playStudioSound("chime");
   }
 
-  const allCaptions = [post.overlayCaption, ...(post.extraCaptions || [])].filter(Boolean); const cycledCaption = allCaptions.length > 0 ? allCaptions[capIdx % allCaptions.length] : ""; const activeCaption = currentSlide?.caption || cycledCaption;
+  const allCaptions = [post.overlayCaption, ...(post.extraCaptions || [])].filter(Boolean);
+  const cycledCaption = allCaptions.length > 0 ? allCaptions[capIdx % allCaptions.length] : "";
+  const activeCaption = currentSlide?.caption || cycledCaption;
   const activeSticker = currentSlide?.sticker || post.overlaySticker;
   const activeImage = currentSlide?.imageUrl || post.imageUrl;
   const chips = isHe ? QUICK_FEEDBACK_CHIPS_HE : QUICK_FEEDBACK_CHIPS_EN;
@@ -120,17 +132,18 @@ export default function BentoShowcaseCard({
         flexDirection: "column",
         justifyContent: "space-between",
         background: "#131a26",
-        border: "1px solid rgba(148, 163, 184, 0.16)",
-        borderRadius: "16px",
+        border: post.pinnedByAdmin ? "1px solid rgba(252, 196, 25, 0.48)" : "1px solid rgba(148, 163, 184, 0.16)",
+        borderRadius: "18px",
         overflow: "hidden",
-        boxShadow: "0 12px 30px rgba(0, 0, 0, 0.35)",
+        boxShadow: hovered ? "0 18px 38px rgba(151, 117, 250, 0.18)" : "0 12px 30px rgba(0, 0, 0, 0.35)",
+        transition: "transform 0.2s ease, box-shadow 0.2s ease",
       }}
     >
       <div>
         <div
           style={{
             position: "relative",
-            height: "205px",
+            height: "210px",
             width: "100%",
             background: "linear-gradient(135deg, #1e293b 0%, #131a26 55%, #0b0f17 100%)",
             overflow: "hidden",
@@ -166,7 +179,7 @@ export default function BentoShowcaseCard({
               <iframe
                 src={video.embedUrl}
                 title={post.projectTitle}
-                style={{ width: "100%", height: "100%", border: "none", opacity: 0.92 }}
+                style={{ width: "100%", height: "100%", border: "none", opacity: 0.9 }}
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                 referrerPolicy="strict-origin-when-cross-origin"
               />
@@ -182,11 +195,11 @@ export default function BentoShowcaseCard({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  background: "linear-gradient(to top, rgba(11,15,23,0.75), rgba(11,15,23,0.15))",
+                  background: "linear-gradient(to top, rgba(11,15,23,0.78), rgba(11,15,23,0.18))",
                   textDecoration: "none",
                 }}
               >
-                <span style={{ background: "rgba(15,23,42,0.88)", border: "1px solid rgba(151,117,250,0.45)", color: "#e2e8f0", borderRadius: "999px", padding: "5px 12px", fontSize: "11px", fontWeight: 700 }}>
+                <span style={{ background: "rgba(15,23,42,0.9)", border: "1px solid rgba(151,117,250,0.45)", color: "#e2e8f0", borderRadius: "999px", padding: "5px 12px", fontSize: "11px", fontWeight: 700 }}>
                   🌐 {video.embedUrl.replace(/^https?:\/\//, "").slice(0, 32)} ↗
                 </span>
               </a>
@@ -195,15 +208,16 @@ export default function BentoShowcaseCard({
           {video.kind === "none" && activeImage && !imgBroken && (
             <img
               src={activeImage}
-              alt={post.projectTitle} onError={() => setImgBroken(true)}
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.9 }}
+              alt={post.projectTitle}
+              onError={() => setImgBroken(true)}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.92 }}
             />
           )}
 
-          <div style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+          <div style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px" }}>
             <span
               style={{
-                background: "rgba(11, 15, 23, 0.82)",
+                background: "rgba(11, 15, 23, 0.85)",
                 color: meta.accent,
                 border: `1px solid ${meta.accent}55`,
                 borderRadius: "999px",
@@ -217,7 +231,7 @@ export default function BentoShowcaseCard({
 
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               {activeSticker && (
-                <span style={{ background: "rgba(0,0,0,0.8)", color: "#fcc419", borderRadius: "999px", padding: "3px 10px", fontSize: "11px", fontWeight: 700 }}>
+                <span style={{ background: "rgba(0,0,0,0.82)", color: "#fcc419", borderRadius: "999px", padding: "3px 10px", fontSize: "11px", fontWeight: 700 }}>
                   {activeSticker}
                 </span>
               )}
@@ -232,7 +246,6 @@ export default function BentoShowcaseCard({
               )}
             </div>
           </div>
-
           {activeCaption && (
             <div
               style={{
@@ -243,7 +256,7 @@ export default function BentoShowcaseCard({
                 textAlign: post.overlayPosition === "center" ? "center" : "inherit",
               }}
             >
-              <div style={{ background: "rgba(11, 15, 23, 0.85)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "10px", padding: "6px 10px", fontSize: "12px", fontWeight: 700, color: "#fff" }}>
+              <div style={{ background: "rgba(11, 15, 23, 0.88)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "6px 10px", fontSize: "12px", fontWeight: 700, color: "#fff" }}>
                 {activeCaption}
               </div>
             </div>
@@ -251,10 +264,20 @@ export default function BentoShowcaseCard({
         </div>
 
         <div style={{ padding: "16px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11px", color: "#94a3b8", marginBottom: "8px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}><span style={{ fontWeight: 600, color: "#cbd5e1" }}>@{post.authorName}</span>{onDelete && (<button type="button" onClick={() => onDelete(post.id)} title={isHe ? "מחק כרטיס" : "Delete"} style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer", fontSize: "12px", padding: "0 4px" }}>🗑️</button>)}</div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "11px", color: "#94a3b8", marginBottom: "8px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <span style={{ fontWeight: 700, color: "#cbd5e1" }}>@{post.authorName}</span>
+              <span style={{ background: "rgba(81,207,102,0.14)", color: "#51cf66", borderRadius: "999px", padding: "2px 7px", fontSize: "10px", fontWeight: 800 }}>
+                🛡️ {trustScore}%
+              </span>
+              {onDelete && (
+                <button type="button" onClick={() => onDelete(post.id)} title={isHe ? "מחק כרטיס" : "Delete"} style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer", fontSize: "12px", padding: "0 2px" }}>
+                  🗑️
+                </button>
+              )}
+            </div>
             {health === "active" ? (
-              <span style={{ color: "#51cf66", fontWeight: 600 }}>● {isHe ? "פעיל ומאומת" : "Active"}</span>
+              <span style={{ color: "#51cf66", fontWeight: 600 }}>● {isHe ? "פעיל" : "Active"}</span>
             ) : (
               <button
                 type="button"
@@ -265,6 +288,12 @@ export default function BentoShowcaseCard({
               </button>
             )}
           </div>
+
+          {post.priceBadge && (
+            <div style={{ display: "inline-block", background: "rgba(151,117,250,0.14)", color: "#d8b4fe", borderRadius: "6px", padding: "2px 8px", fontSize: "11px", fontWeight: 700, marginBottom: "6px" }}>
+              {post.priceBadge}
+            </div>
+          )}
 
           <h3 style={{ margin: "0 0 6px 0", fontSize: "16px", fontWeight: 800, color: "#ffffff", lineHeight: 1.35 }}>
             {post.projectTitle}

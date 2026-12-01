@@ -1,3 +1,6 @@
+import { getActiveUserProfile } from "./cloud-store";
+import { fetchAffiliateHubState } from "./affiliate-store";
+
 export type GrowthAssetKind = "affiliate_link" | "ai_system" | "context_pack" | "pro_service";
 export type OverlayPosition = "bottom" | "center" | "top";
 export type SoundFxKey = "whoosh" | "pop" | "chime" | "bass_drop" | "fanfare";
@@ -10,7 +13,8 @@ export interface StudioSlide {
   position: OverlayPosition;
   durationSec: number;
   fx?: SoundFxKey | "";
-  voiceDataUrl?: string; audioTrackUrl?: string;
+  voiceDataUrl?: string;
+  audioTrackUrl?: string;
 }
 
 export interface FeedbackComment {
@@ -35,14 +39,18 @@ export interface UnifiedGrowthPost {
   overlayCaption: string;
   overlaySticker: string;
   overlayPosition: OverlayPosition;
-  slides: StudioSlide[]; audioTrackUrl?: string; extraCaptions?: string[];
+  slides: StudioSlide[];
+  audioTrackUrl?: string;
+  extraCaptions?: string[];
   verifyCount: number;
   clickCount: number;
   shareCount: number;
   feedbacks: FeedbackComment[];
   createdAt: string;
   expiresAt: string;
-  sourceModule: "affiliate" | "context_studio" | "portfolio" | "manual"; pinnedByAdmin?: boolean; adminHidden?: boolean;
+  sourceModule: "affiliate" | "context_studio" | "portfolio" | "manual";
+  pinnedByAdmin?: boolean;
+  adminHidden?: boolean;
 }
 
 export interface PlatformImportItem {
@@ -105,6 +113,50 @@ export const QUICK_FEEDBACK_CHIPS_EN = [
   { badge: "✓", text: "Tested and works smoothly" },
   { badge: "🎯", text: "Strong headline & CTA" },
 ];
+
+export function calculateTrustScore(post: UnifiedGrowthPost): number {
+  let score = 62;
+  if (post.liveUrl && post.liveUrl.startsWith("https://")) score += 10;
+  if (post.pinnedByAdmin) score += 12;
+  score += Math.min(10, (post.verifyCount || 0) * 2);
+  score += Math.min(6, (post.feedbacks?.length || 0) * 2);
+  return Math.min(100, score);
+}
+
+export function getQuickStarterBlueprints(isHe: boolean): PlatformImportItem[] {
+  return [
+    {
+      id: "bp-affiliate-deal",
+      source: "affiliate",
+      title: isHe ? "הטבת השקה בלעדית + קישור שותפים מאומת" : "Exclusive Launch Deal + Verified Affiliate Link",
+      url: "https://tanami360.com",
+      summary: isHe
+        ? "הצעה ממוקדת המרה עם גילוי נאות מלא, תגית הטבה וקריאה לפעולה ישירה לשיתוף בוואטסאפ."
+        : "Conversion-ready offer with full disclosure, promo badge, and direct WhatsApp sharing CTA.",
+      badge: isHe ? "🔥 קישור שותפים" : "🔥 Affiliate Offer",
+    },
+    {
+      id: "bp-ai-paid-service",
+      source: "portfolio",
+      title: isHe ? "בניית מערכת AI / אוטומציה עסקית בהתאמה אישית" : "Custom AI System & Business Automation Build",
+      url: "https://tanami360.com",
+      summary: isHe
+        ? "שירות מקצועי בתשלום לבעלי עסקים — כולל אפיון, פיתוח, והוכחות ביצוע חיות מתוך תיק העבודות."
+        : "Paid professional service for businesses — includes scoping, build, and live portfolio execution proof.",
+      badge: isHe ? "💼 שירות בתשלום • ₪1,490" : "💼 Paid Service • $390",
+    },
+    {
+      id: "bp-context-pack",
+      source: "context_studio",
+      title: isHe ? "חבילת הקשר חכמה (Context Pack) לבנייה מהירה" : "Smart Context Pack for Rapid AI Execution",
+      url: "https://tanami360.com",
+      summary: isHe
+        ? "ארכיטקטורת פרומפטים והקשר מוכנה להעתקה מיידית שמקצרת שעות של עבודה מול מודלי AI."
+        : "Ready-to-copy prompt and context architecture that saves hours of AI engineering work.",
+      badge: isHe ? "💎 חבילת הקשר" : "💎 Context Pack",
+    },
+  ];
+}
 const STORAGE_KEY = "proofcraft_unified_feed_v3_clean";
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -112,7 +164,7 @@ export function resolveVideoEmbed(rawUrl?: string, autoplay = false): { kind: "y
   const clean = (rawUrl || "").trim();
   if (!clean) return { kind: "none", embedUrl: "" };
 
-  const ytEmbedPrefix = ["https:/", "www.youtube.com", "embed"].join("/") + "/";
+  const ytEmbedPrefix = ["https:/", "://youtube.com", "embed"].join("/") + "/";
   const vmEmbedPrefix = ["https:/", "://vimeo.com", "video"].join("/") + "/";
 
   let normalized = clean;
@@ -131,7 +183,7 @@ export function resolveVideoEmbed(rawUrl?: string, autoplay = false): { kind: "y
     const parts = u.pathname.split("/").filter(Boolean);
     if (host === "youtu.be" && parts.length > 0) {
       ytId = String(parts.at(0) || "");
-    } else if (host === "youtube.com" || host === "m.youtube.com") {
+    } else if (host === "youtube.com" || host === "://youtube.com") {
       if (u.searchParams.get("v")) {
         ytId = String(u.searchParams.get("v") || "");
       } else if (parts.length >= 2 && (parts.at(0) === "embed" || parts.at(0) === "shorts" || parts.at(0) === "live")) {
@@ -159,6 +211,7 @@ export function resolveVideoEmbed(rawUrl?: string, autoplay = false): { kind: "y
     return { kind: "none", embedUrl: "" };
   }
 }
+
 export function playStudioSound(fx?: SoundFxKey | "") {
   if (!fx || typeof window === "undefined") return;
   try {
@@ -177,9 +230,9 @@ export function playStudioSound(fx?: SoundFxKey | "") {
       fanfare: [440, 880, "triangle"],
     };
     const cfg = map[fx];
-    osc.type = cfg[2];
-    osc.frequency.setValueAtTime(cfg[0], now);
-    osc.frequency.exponentialRampToValueAtTime(cfg[1], now + 0.22);
+    osc.type = (cfg.at(2) as OscillatorType) || "sine";
+    osc.frequency.setValueAtTime(Number(cfg.at(0) || 440), now);
+    osc.frequency.exponentialRampToValueAtTime(Number(cfg.at(1) || 660), now + 0.22);
     gain.gain.setValueAtTime(0.14, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
     osc.start(now);
@@ -190,19 +243,41 @@ export function playStudioSound(fx?: SoundFxKey | "") {
 export function getSeedGrowthPosts(_isHe: boolean): UnifiedGrowthPost[] {
   return [];
 }
+
 export function loadPersistentPosts(isHe: boolean): UnifiedGrowthPost[] {
   if (typeof window === "undefined") return getSeedGrowthPosts(isHe);
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const seeds = getSeedGrowthPosts(isHe);
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeds));
-      return seeds;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : getSeedGrowthPosts(isHe);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return getSeedGrowthPosts(isHe);
+    return [];
+  }
+}
+
+export async function syncFeedFromCloud(isHe: boolean): Promise<UnifiedGrowthPost[]> {
+  const local = loadPersistentPosts(isHe);
+  try {
+    const res = await fetch("/api/feed-hub", { cache: "no-store" });
+    if (!res.ok) return local;
+    const data = await res.json();
+    const remote: UnifiedGrowthPost[] = Array.isArray(data?.posts) ? data.posts : [];
+    if (remote.length === 0 && local.length > 0) {
+      savePersistentPosts(local);
+      return local;
+    }
+    const mergedMap = new Map<string, UnifiedGrowthPost>();
+    [...remote, ...local].forEach((p) => {
+      if (p?.id && !mergedMap.has(p.id)) mergedMap.set(p.id, p);
+    });
+    const merged = Array.from(mergedMap.values());
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    }
+    return merged;
+  } catch {
+    return local;
   }
 }
 
@@ -211,44 +286,25 @@ export function savePersistentPosts(posts: UnifiedGrowthPost[]): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
     const portfolioSync = posts.flatMap((p) =>
-      p.feedbacks.map((f) => ({
+      (p.feedbacks || []).map((f) => ({
         postTitle: p.projectTitle,
         author: f.author,
         text: f.text,
         createdAt: f.createdAt,
       }))
     );
-    window.localStorage.setItem("proofcraft_portfolio_feedback_sync", JSON.stringify(portfolioSync)); window.dispatchEvent(new Event("proofcraft:sync-now"));
+    window.localStorage.setItem("proofcraft_portfolio_feedback_sync", JSON.stringify(portfolioSync));
+    window.dispatchEvent(new Event("proofcraft:sync-now"));
+    fetch("/api/feed-hub", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ posts }),
+    }).catch(() => {});
   } catch { /* quota safe */ }
 }
 
 export function loadPlatformImports(isHe: boolean): PlatformImportItem[] {
-  const items: PlatformImportItem[] = [
-    {
-      id: "imp-aff-hub",
-      source: "affiliate",
-      title: isHe ? "קישור שותפים ראשי — Tanami360" : "Main Affiliate Link — Tanami360",
-      url: "https://tanami360.com",
-      summary: isHe ? "הצטרפו למערכת השותפים וקבלו גישה לכל כלי השיווק האורגניים." : "Join the affiliate system and unlock organic marketing tools.",
-      badge: isHe ? "🔥 שותפים" : "🔥 Affiliate",
-    },
-    {
-      id: "imp-ctx-hub",
-      source: "context_studio",
-      title: isHe ? "חבילת הקשר חכמה — Context Studio" : "Smart Context Pack — Context Studio",
-      url: "https://tanami360.com",
-      summary: isHe ? "ארכיטקטורת הקשר מוכנה לעבודה מול כל מודל AI ללא שגיאות." : "Ready-to-use context architecture for any AI workflow.",
-      badge: isHe ? "💎 הקשר" : "💎 Context",
-    },
-    {
-      id: "imp-port-hub",
-      source: "portfolio",
-      title: isHe ? "תיק העבודות והוכחות הביצוע שלי" : "My Verified Proof-of-Work Portfolio",
-      url: "https://tanami360.com",
-      summary: isHe ? "צפו בפרויקטים המאומתים, בדירוג הקהילה ובפידבקים חיים." : "Explore verified projects, community trust score, and live reviews.",
-      badge: isHe ? "⭐ תיק עבודות" : "⭐ Portfolio",
-    },
-  ];
+  const items: PlatformImportItem[] = [...getQuickStarterBlueprints(isHe)];
   if (typeof window === "undefined") return items;
   try {
     const rawAff = window.localStorage.getItem("proofcraft_affiliate_links");
@@ -258,11 +314,11 @@ export function loadPlatformImports(isHe: boolean): PlatformImportItem[] {
         parsed.slice(0, 8).forEach((a: { id?: string; title?: string; url?: string; summary?: string }, i: number) => {
           if (a?.title && a?.url) {
             items.unshift({
-              id: a.id || `aff-user-${i}`,
+              id: a.id || ("aff-user-" + i),
               source: "affiliate",
               title: a.title,
               url: a.url,
-              summary: a.summary || (isHe ? "קישור שותפים מיובא אוטומטית מהאזור האישי." : "Imported directly from your Affiliate hub."),
+              summary: a.summary || (isHe ? "קישור שותפים אישי ממרכז השותפים." : "Personal affiliate link from Affiliate Hub."),
               badge: isHe ? "🔥 קישור אישי" : "🔥 My Affiliate",
             });
           }
@@ -271,6 +327,50 @@ export function loadPlatformImports(isHe: boolean): PlatformImportItem[] {
     }
   } catch { /* ignore */ }
   return items;
+}
+
+export async function fetchLivePlatformImports(isHe: boolean): Promise<PlatformImportItem[]> {
+  const base = loadPlatformImports(isHe);
+  try {
+    const profileRes = await getActiveUserProfile();
+    if (profileRes?.trackProjects) {
+      Object.entries(profileRes.trackProjects).forEach(([lvl, entry]) => {
+        if (entry?.url && entry?.title) {
+          base.unshift({
+            id: "proj-lvl-" + lvl,
+            source: "portfolio",
+            title: entry.title,
+            url: entry.url,
+            summary: entry.summary || (isHe ? "פרויקט חי מאומת ברמה " + lvl + " מתוך הסטודיו." : "Verified live project (Tier " + lvl + ") from Studio."),
+            badge: isHe ? "🏆 פרויקט רמה " + lvl : "🏆 Tier " + lvl + " Project",
+          });
+        }
+      });
+    }
+    if (profileRes?.userId) {
+      const hub = await fetchAffiliateHubState(profileRes.userId);
+      (hub.links || []).slice(0, 8).forEach((rawLnk, idx) => {
+        const lnk = rawLnk as unknown as Record<string, string | undefined>;
+        const linkUrl = lnk.affiliate_url || lnk.target_url || lnk.url || lnk.destination_url || "";
+        const linkTitle = lnk.title || lnk.product_name || lnk.folder_name || (isHe ? "קישור שותפים מאומת" : "Verified Affiliate Link");
+        if (linkUrl) {
+          base.unshift({
+            id: "cloud-aff-" + (lnk.id || idx),
+            source: "affiliate",
+            title: linkTitle,
+            url: linkUrl,
+            summary: lnk.summary || lnk.notes || (isHe ? "קישור שותפים פעיל ומאומת מהענן." : "Active verified affiliate link from cloud hub."),
+            badge: isHe ? "💎 שותפים מאומת" : "💎 Verified Affiliate",
+          });
+        }
+      });
+    }
+  } catch { /* fallback to base */ }
+  const dedup = new Map<string, PlatformImportItem>();
+  base.forEach((item) => {
+    if (!dedup.has(item.id)) dedup.set(item.id, item);
+  });
+  return Array.from(dedup.values());
 }
 
 export function getHealthStatus(expiresAt: string): "active" | "expiring" | "expired" {
