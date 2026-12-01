@@ -8,7 +8,7 @@ import { getStrategicTrackGuides } from "@/lib/plg-career-strategy";
 import { fetchAffiliateHubState, AffLink } from "@/lib/affiliate-store";
 import { useStudioLang } from "@/lib/i18n-engine";
 import StudioVisualArtwork from "@/components/StudioVisualArtwork";
-import VerifiedProofsPanel from "@/components/VerifiedProofsPanel";
+import VerifiedProofsPanel from "@/components/VerifiedProofsPanel"; import PortfolioLiveFeedbackWall from "@/components/feed/PortfolioLiveFeedbackWall";
 import ViralShareBar from "@/components/ViralShareBar";
 import VerifiedCredentialCard from "@/components/VerifiedCredentialCard";
 
@@ -123,7 +123,7 @@ export default function LivePortfolioPage() {
         })}
       </div>
       <VerifiedCredentialCard fullName={profile.fullName} userId={userId} purchasedLevel={purchasedLevel} builtCount={builtCount} adminVerified={profile.adminVerified} isHe={isHe} />
-      <VerifiedProofsPanel userId={userId} />
+      <PortfolioLiveFeedbackWall isHe={isHe} /><VerifiedProofsPanel userId={userId} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+
 import React, { useEffect, useRef, useState } from "react";
 import {
   ASSET_META,
@@ -6,177 +7,113 @@ import {
   OverlayPosition,
   PlatformImportItem,
   SoundFxKey,
-  TimedCaptionFrame,
+  StudioSlide,
   UnifiedGrowthPost,
+  loadPlatformImports,
   playStudioSound,
-  processSecureAudioUpload,
-  processSecureImageUpload,
   resolveVideoEmbed,
 } from "@/lib/unified-growth-engine";
 
-interface UnifiedStudioModalProps {
+export interface UnifiedStudioModalProps {
   open: boolean;
   isHe: boolean;
-  imports: PlatformImportItem[];
-  editingPost?: UnifiedGrowthPost | null;
   onClose: () => void;
   onPublish: (post: UnifiedGrowthPost, isEdit: boolean) => void;
+  initialImport?: PlatformImportItem | null;
+  imports?: PlatformImportItem[];
+  editingPost?: UnifiedGrowthPost | null;
 }
 
-const STICKERS = ["🔥 VIP", "💎 PRO", "🚀 חדש", "✓ מאומת", "🎁 בונוס"];
-const FX_LIST: { key: SoundFxKey | ""; labelHe: string; labelEn: string }[] = [
-  { key: "", labelHe: "ללא צליל", labelEn: "No FX" },
-  { key: "chime", labelHe: "🔔 פעמון הצלחה", labelEn: "🔔 Chime" },
-  { key: "whoosh", labelHe: "⚡ מעבר מהיר", labelEn: "⚡ Whoosh" },
-  { key: "pop", labelHe: "✨ קליק פופ", labelEn: "✨ Pop" },
-  { key: "fanfare", labelHe: "🎉 חגיגי", labelEn: "🎉 Fanfare" },
+const STICKERS = ["🔥 VIP", "💎 PRO", "🚀 חדש", "✅ מאומת", "🎁 בונוס", "⚡ מוגבל"];
+const FX_OPTIONS: { key: SoundFxKey | ""; labelHe: string; labelEn: string }[] = [
+  { key: "", labelHe: "ללא אפקט", labelEn: "No FX" },
+  { key: "whoosh", labelHe: "מעבר Whoosh", labelEn: "Whoosh" },
+  { key: "pop", labelHe: "קליק Pop", labelEn: "Pop" },
+  { key: "chime", labelHe: "פעמון Chime", labelEn: "Chime" },
+  { key: "fanfare", labelHe: "פתיח Fanfare", labelEn: "Fanfare" },
 ];
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  background: "#0b0f17",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "12px",
-  padding: "11px 14px",
-  color: "#ffffff",
-  fontSize: "13.5px",
-  outline: "none",
-  boxSizing: "border-box",
-};
 
 export default function UnifiedStudioModal({
   open,
   isHe,
-  imports,
-  editingPost,
   onClose,
   onPublish,
+  initialImport,
+  imports: externalImports,
+  editingPost,
 }: UnifiedStudioModalProps) {
-  const [step, setStep] = useState<1 | 2>(1);
-  const [authorName, setAuthorName] = useState(isHe ? "יוצר Tanami360" : "Tanami360 Creator");
+  const [imports, setImports] = useState<PlatformImportItem[]>([]);
+  const [mediaMode, setMediaMode] = useState<"image" | "video" | "slides">("image");
+  const [assetKind, setAssetKind] = useState<GrowthAssetKind>("affiliate_link");
+  const [sourceModule, setSourceModule] = useState<"affiliate" | "context_studio" | "portfolio" | "manual">("manual");
+
+  const [authorName] = useState("Tanami360 Creator");
   const [projectTitle, setProjectTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [liveUrl, setLiveUrl] = useState("https://tanami360.com");
-  const [assetKind, setAssetKind] = useState<GrowthAssetKind>("affiliate_link");
-  const [priceBadge, setPriceBadge] = useState(isHe ? "🔥 הטבה מאומתת" : "🔥 Verified Deal");
+  const [priceBadge, setPriceBadge] = useState(isHe ? "🔥 הטבה מאומתת" : "🔥 Verified Offer");
   const [ctaLabel, setCtaLabel] = useState("");
-  const [viralHook, setViralHook] = useState("");
-  const [sourceModule, setSourceModule] = useState<"affiliate" | "context_studio" | "portfolio" | "manual">("manual");
+
   const [imageUrl, setImageUrl] = useState("");
-  const [uploadError, setUploadError] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [overlayCaption, setOverlayCaption] = useState("");
   const [overlaySticker, setOverlaySticker] = useState("🔥 VIP");
   const [overlayPosition, setOverlayPosition] = useState<OverlayPosition>("bottom");
-  const [timedCaptions, setTimedCaptions] = useState<TimedCaptionFrame[]>([]);
   const [selectedFx, setSelectedFx] = useState<SoundFxKey | "">("chime");
-  const [voiceDataUrl, setVoiceDataUrl] = useState("");
+
+  const [slides, setSlides] = useState<StudioSlide[]>([
+    { id: "sl-1", imageUrl: "", caption: isHe ? "הבעיה שכולם נתקלים בה..." : "The problem everyone faces...", sticker: "⚡", position: "center", durationSec: 3, fx: "whoosh" },
+    { id: "sl-2", imageUrl: "", caption: isHe ? "הפתרון המהיר בלחיצה אחת" : "The 1-click smart solution", sticker: "🚀", position: "bottom", durationSec: 4, fx: "fanfare" },
+  ]);
+
   const [recording, setRecording] = useState(false);
+  const [voiceDataUrl, setVoiceDataUrl] = useState(""); const [audioTrackUrl, setAudioTrackUrl] = useState(""); const [audioFileName, setAudioFileName] = useState(""); const [extraCaptions, setExtraCaptions] = useState<string[]>([]);
   const recorderRef = useRef<MediaRecorder | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const audioInputRef = useRef<HTMLInputElement | null>(null);
-  const [audioFileName, setAudioFileName] = useState("");
+  const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     if (!open) return;
-    setUploadError("");
-    setStep(1);
-    if (editingPost) {
-      setAuthorName(editingPost.authorName);
-      setProjectTitle(editingPost.projectTitle);
-      setSummary(editingPost.summary);
-      setLiveUrl(editingPost.liveUrl);
-      setAssetKind(editingPost.assetKind);
-      setPriceBadge(editingPost.priceBadge);
-      setCtaLabel(editingPost.ctaLabel);
-      setViralHook(editingPost.viralHook || "");
-      setSourceModule(editingPost.sourceModule);
-      setImageUrl(editingPost.imageUrl);
-      setVideoUrl(editingPost.videoUrl);
-      setOverlayCaption(editingPost.overlayCaption);
-      setOverlaySticker(editingPost.overlaySticker || "🔥 VIP");
-      setOverlayPosition(editingPost.overlayPosition || "bottom");
-      setTimedCaptions(editingPost.timedCaptions || []);
-      const s0 = editingPost.slides && editingPost.slides[0];
-      setSelectedFx(s0?.fx || "");
-      setVoiceDataUrl(s0?.voiceDataUrl || "");
-      setAudioFileName(s0?.voiceDataUrl ? (isHe ? "קובץ שמע שמור" : "Saved audio") : "");
-    } else {
-      setProjectTitle("");
-      setSummary("");
-      setLiveUrl("https://tanami360.com");
-      setAssetKind("affiliate_link");
-      setPriceBadge(isHe ? "🔥 הטבה מאומתת" : "🔥 Verified Deal");
-      setCtaLabel("");
-      setViralHook("");
-      setImageUrl("");
-      setVideoUrl("");
-      setOverlayCaption("");
-      setOverlaySticker("🔥 VIP");
-      setOverlayPosition("bottom");
-      setTimedCaptions([]);
-      setSelectedFx("chime");
-      setVoiceDataUrl("");
-      setAudioFileName("");
-    }
-  }, [open, editingPost, isHe]);
+    setImports(externalImports && externalImports.length > 0 ? externalImports : loadPlatformImports(isHe));
+  }, [open, isHe, externalImports]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!initialImport) return;
+    applyImport(initialImport);
+  }, [initialImport]);
 
-  const handleLocalImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadError("");
-    const res = await processSecureImageUpload(file, isHe);
-    if (!res.ok) {
-      setUploadError(res.error || "Upload blocked");
-      return;
-    }
-    setImageUrl(res.dataUrl || "");
-    playStudioSound("chime");
-  };
+  useEffect(() => {
+    if (!editingPost) return;
+    setProjectTitle(editingPost.projectTitle);
+    setSummary(editingPost.summary);
+    setLiveUrl(editingPost.liveUrl);
+    setAssetKind(editingPost.assetKind);
+    setPriceBadge(editingPost.priceBadge);
+    setCtaLabel(editingPost.ctaLabel);
+    setImageUrl(editingPost.imageUrl);
+    setVideoUrl(editingPost.videoUrl);
+    setOverlayCaption(editingPost.overlayCaption);
+    setOverlaySticker(editingPost.overlaySticker);
+    setOverlayPosition(editingPost.overlayPosition);
+    if (editingPost.videoUrl) setMediaMode("video");
+    else if (editingPost.slides && editingPost.slides.length > 0) {
+      setMediaMode("slides");
+      setSlides(editingPost.slides);
+    } else setMediaMode("image");
+  }, [editingPost]);
 
-  const handleLocalAudioSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.item(0);
-    if (!file) return;
-    setUploadError("");
-    const res = await processSecureAudioUpload(file, isHe);
-    if (!res.ok) {
-      setUploadError(res.error || "Audio upload blocked");
-      return;
-    }
-    setVoiceDataUrl(res.dataUrl || "");
-    setAudioFileName(res.fileName || "audio.mp3");
-    playStudioSound("chime");
-  };
-
-  const addTimedFrame = () => {
-    const lastEnd = timedCaptions.length > 0 ? timedCaptions[timedCaptions.length - 1].endSec : 0;
-    setTimedCaptions([
-      ...timedCaptions,
-      {
-        id: "tf-" + Date.now(),
-        startSec: lastEnd,
-        endSec: lastEnd + 4,
-        text: isHe ? "מסר שיווקי ממוקד לפריים זה..." : "Targeted frame message...",
-        sticker: overlaySticker,
-        position: "bottom",
-      },
-    ]);
-  };
-  const handleImport = (item: PlatformImportItem) => {
+  function applyImport(item: PlatformImportItem) {
     setProjectTitle(item.title);
     setSummary(item.summary);
     setLiveUrl(item.url);
     setPriceBadge(item.badge);
     setSourceModule(item.source);
     if (item.source === "affiliate") setAssetKind("affiliate_link");
-    if (item.source === "context_studio") setAssetKind("context_pack");
-    if (item.source === "portfolio") setAssetKind("pro_service");
+    else if (item.source === "context_studio") setAssetKind("context_pack");
+    else setAssetKind("pro_service");
     playStudioSound("pop");
-  };
+  }
 
-  const toggleRecordVoice = async () => {
+  async function toggleVoiceRecord() {
     if (recording && recorderRef.current) {
       recorderRef.current.stop();
       setRecording(false);
@@ -185,257 +122,370 @@ export default function UnifiedStudioModal({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const rec = new MediaRecorder(stream);
-      const chunks: BlobPart[] = [];
-      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
       rec.onstop = () => {
-        const blob = new Blob(chunks, { type: "audio/webm" });
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
         const reader = new FileReader();
-        reader.onloadend = () => setVoiceDataUrl(String(reader.result || ""));
+        reader.onloadend = () => {
+          if (typeof reader.result === "string") setVoiceDataUrl(reader.result);
+        };
         reader.readAsDataURL(blob);
         stream.getTracks().forEach((t) => t.stop());
       };
       recorderRef.current = rec;
       rec.start();
       setRecording(true);
-    } catch { /* mic unavailable */ }
-  };
+    } catch {
+      alert(isHe ? "לא זוהה מיקרופון או שאין הרשאה בדפדפן." : "Microphone unavailable.");
+    }
+  }
 
-  const handleSubmit = () => {
-    if (!projectTitle.trim()) return;
+  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, targetSlideIdx?: number) {
+    const file = e.target.files?.item(0);
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      if (typeof targetSlideIdx === "number") {
+        setSlides((prev) => prev.map((s, idx) => (idx === targetSlideIdx ? { ...s, imageUrl: dataUrl } : s)));
+      } else {
+        setImageUrl(dataUrl);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+  function handleCreateSubmit(e: React.FormEvent) {
+    e.preventDefault();
     const meta = ASSET_META[assetKind];
     const now = Date.now();
-    const cleanUrl = liveUrl.trim().startsWith("http") ? liveUrl.trim() : "https://" + liveUrl.trim();
-    const postObj: UnifiedGrowthPost = {
+    const activeSlides =
+      mediaMode === "slides"
+        ? slides.map((s, i) => (i === 0 && voiceDataUrl ? { ...s, voiceDataUrl } : s))
+        : voiceDataUrl
+        ? [{ id: "voice-1", imageUrl, caption: overlayCaption || projectTitle, sticker: overlaySticker, position: overlayPosition, durationSec: 5, fx: selectedFx, voiceDataUrl }]
+        : [];
+
+    const basePost: UnifiedGrowthPost = {
       id: editingPost ? editingPost.id : "post-" + now,
-      authorName: authorName.trim() || "Tanami360",
-      projectTitle: projectTitle.trim(),
-      summary: summary.trim() || (isHe ? "נכס דיגיטלי מאומת מוכן לשיתוף מיידי." : "Verified digital asset ready to share."),
-      liveUrl: cleanUrl || "https://tanami360.com",
+      authorName: editingPost ? editingPost.authorName : authorName,
+      projectTitle: projectTitle.trim() || (isHe ? "הצעה מיוחדת — Tanami360" : "Featured Offer"),
+      summary: summary.trim() || (isHe ? "נכס מאומת מוכן לשיתוף אורגני וקבלת פידבק." : "Verified asset ready for sharing."),
+      liveUrl: liveUrl.trim() || "https://tanami360.com",
       assetKind,
-      priceBadge: priceBadge.trim() || (isHe ? "🔥 מאומת" : "🔥 Verified"),
+      priceBadge: priceBadge.trim() || "🔥 VIP",
       ctaLabel: ctaLabel.trim() || (isHe ? meta.ctaHe : meta.ctaEn),
-      viralHook: viralHook.trim(),
-      imageUrl,
-      videoUrl: videoUrl.replace(/^['"\s]+|['"\s]+$/g, ""),
+      imageUrl: mediaMode === "image" ? imageUrl : "",
+      videoUrl: mediaMode === "video" ? videoUrl : "",
       overlayCaption: overlayCaption.trim(),
       overlaySticker,
       overlayPosition,
-      timedCaptions,
-      slides: voiceDataUrl || selectedFx ? [{
-        id: "s-1",
-        imageUrl,
-        caption: overlayCaption.trim() || projectTitle.trim(),
-        sticker: overlaySticker,
-        position: overlayPosition,
-        durationSec: 5,
-        fx: selectedFx,
-        voiceDataUrl,
-      }] : [],
+      slides: activeSlides, audioTrackUrl: audioTrackUrl || voiceDataUrl, extraCaptions: extraCaptions.map((c) => c.trim()).filter(Boolean),
       verifyCount: editingPost ? editingPost.verifyCount : 1,
       clickCount: editingPost ? editingPost.clickCount : 0,
       shareCount: editingPost ? editingPost.shareCount : 0,
       feedbacks: editingPost ? editingPost.feedbacks : [],
       createdAt: editingPost ? editingPost.createdAt : new Date(now).toISOString(),
-      expiresAt: editingPost ? editingPost.expiresAt : new Date(now + 7 * 24 * 3600 * 1000).toISOString(),
+      expiresAt: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
       sourceModule,
-      pinnedByAdmin: editingPost?.pinnedByAdmin,
-      adminHidden: editingPost?.adminHidden,
     };
+
     playStudioSound(selectedFx || "fanfare");
-    onPublish(postObj, !!editingPost);
+    onPublish(basePost, Boolean(editingPost));
     onClose();
+  }
+
+  if (!open) return null;
+  const meta = ASSET_META[assetKind];
+  const videoPreview = resolveVideoEmbed(videoUrl, true);
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    background: "#0b0f17",
+    border: "1px solid #334155",
+    borderRadius: "10px",
+    padding: "9px 12px",
+    fontSize: "13px",
+    color: "#ffffff",
+    outline: "none",
+    boxSizing: "border-box",
   };
 
-  const videoPreview = resolveVideoEmbed(videoUrl);
-
   return (
-    <div dir={isHe ? "rtl" : "ltr"} style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.82)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}>
-      <div style={{ width: "100%", maxWidth: "700px", maxHeight: "92vh", overflowY: "auto", background: "#131a26", border: "1px solid rgba(151,117,250,0.38)", borderRadius: "22px", padding: "24px", color: "#ffffff", boxShadow: "0 24px 60px rgba(0,0,0,0.7)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "14px", marginBottom: "16px" }}>
+    <div
+      dir={isHe ? "rtl" : "ltr"}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        background: "rgba(3, 7, 18, 0.84)",
+        backdropFilter: "blur(8px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "980px",
+          maxHeight: "90vh",
+          overflowY: "auto",
+          background: "#131a26",
+          border: "1px solid rgba(151, 117, 250, 0.35)",
+          borderRadius: "20px",
+          padding: "22px",
+          color: "#f8fafc",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.65)",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #1e293b", paddingBottom: "14px", marginBottom: "16px" }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800 }}>
-              {editingPost ? (isHe ? "✏️ עריכת קישור שיתופי ונכס שיווקי" : "✏️ Edit Growth Asset") : (isHe ? "🚀 אולפן יצירה ושיווק אורגני" : "🚀 Unified Growth Studio")}
+            <h2 style={{ margin: 0, fontSize: "19px", fontWeight: 900, color: "#ffffff" }}>
+              {isHe ? "🎬 אולפן יצירה ועריכת שכבות-על (Zero-Friction Studio)" : "🎬 Live Overlay & Growth Asset Studio"}
             </h2>
-            <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#b8c1cf" }}>
-              {isHe ? "שלב " + step + " מתוך 2 — מלאו, העלו תמונה או סרטון, ותזמנו כתוביות" : "Step " + step + " of 2 — Details, Secure Upload & Timed Captions"}
+            <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "#94a3b8" }}>
+              {isHe ? "1. ייבא נכס או הדבק קישור • 2. הוסף כתובית ומדבקה • 3. פרסם לפיד" : "1. Import asset • 2. Add caption & sticker • 3. Publish"}
             </p>
           </div>
-          <button type="button" onClick={onClose} style={{ background: "rgba(255,255,255,0.1)", border: "none", color: "#fff", borderRadius: "10px", padding: "8px 14px", cursor: "pointer", fontWeight: 700 }}>✕</button>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
-          <button type="button" onClick={() => setStep(1)} style={{ padding: "12px", borderRadius: "12px", border: "none", cursor: "pointer", fontWeight: 700, fontSize: "13px", background: step === 1 ? "#2481cc" : "#1e293b", color: step === 1 ? "#ffffff" : "#b8c1cf" }}>
-            {isHe ? "1. פרטי הקישור, הוק ויראלי ומטרה" : "1. Link, Viral Hook & Goal"}
-          </button>
-          <button type="button" onClick={() => setStep(2)} style={{ padding: "12px", borderRadius: "12px", border: "none", cursor: "pointer", fontWeight: 700, fontSize: "13px", background: step === 2 ? "#9775fa" : "#1e293b", color: step === 2 ? "#ffffff" : "#b8c1cf" }}>
-            {isHe ? "2. העלאת תמונה, וידאו וכתוביות מתוזמנות" : "2. Upload Image, Video & Timed Frames"}
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ background: "#1e293b", border: "1px solid #334155", color: "#cbd5e1", borderRadius: "10px", padding: "7px 14px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+          >
+            ✕ {isHe ? "סגור" : "Close"}
           </button>
         </div>
 
-        {step === 1 ? (
+        <div style={{ background: "#0b0f17", border: "1px solid rgba(151,117,250,0.25)", borderRadius: "12px", padding: "12px", marginBottom: "16px" }}>
+          <div style={{ fontSize: "12px", fontWeight: 700, color: "#d8b4fe", marginBottom: "8px" }}>
+            {isHe ? "⚡ תחנת ייבוא מהיר (לחץ למילוי אוטומטי):" : "⚡ 1-Click Smart Import:"}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {imports.map((imp) => (
+              <button
+                key={imp.id}
+                type="button"
+                onClick={() => applyImport(imp)}
+                style={{ background: "#1e293b", border: "1px solid #334155", color: "#e2e8f0", borderRadius: "8px", padding: "6px 12px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}
+              >
+                {imp.badge} · {imp.title}
+              </button>
+            ))}
+          </div>
+        </div>
+        <form onSubmit={handleCreateSubmit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            {!editingPost && (
-              <div style={{ background: "rgba(151,117,250,0.12)", border: "1px solid rgba(151,117,250,0.3)", borderRadius: "14px", padding: "12px" }}>
-                <div style={{ fontSize: "12.5px", fontWeight: 700, color: "#e6edf7", marginBottom: "8px" }}>
-                  {isHe ? "⚡ ייבוא אוטומטי מהפלטפורמה (מומלץ למתחילים):" : "⚡ One-Click Import:"}
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                  {imports.map((imp) => (
-                    <button key={imp.id} type="button" onClick={() => handleImport(imp)} style={{ background: "#1e293b", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "10px", padding: "7px 12px", color: "#fff", fontSize: "12px", cursor: "pointer" }}>
-                      {imp.badge} · {imp.title.slice(0, 26)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px" }}>
               {(Object.keys(ASSET_META) as GrowthAssetKind[]).map((k) => (
-                <button key={k} type="button" onClick={() => setAssetKind(k)} style={{ padding: "10px 12px", borderRadius: "12px", border: assetKind === k ? "2px solid #2481cc" : "1px solid rgba(255,255,255,0.1)", background: assetKind === k ? "rgba(36,129,204,0.22)" : "#1e293b", color: "#fff", fontSize: "12px", fontWeight: assetKind === k ? 700 : 500, cursor: "pointer", textAlign: "start" }}>
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setAssetKind(k)}
+                  style={{
+                    background: assetKind === k ? "rgba(151,117,250,0.22)" : "#0b0f17",
+                    border: assetKind === k ? "1px solid #9775fa" : "1px solid #1e293b",
+                    color: assetKind === k ? "#ffffff" : "#94a3b8",
+                    borderRadius: "10px",
+                    padding: "8px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
                   {isHe ? ASSET_META[k].labelHe : ASSET_META[k].labelEn}
                 </button>
               ))}
             </div>
 
-            <input value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder={isHe ? "כותרת שיווקית מושכת להצעה..." : "High-converting headline..."} style={inputStyle} />
-            <input value={viralHook} onChange={(e) => setViralHook(e.target.value)} placeholder={isHe ? "🔥 משפט פתיחה ויראלי לשיתוף בוואטסאפ וברשתות..." : "🔥 Viral hook for WhatsApp & social sharing..."} style={inputStyle} />
-            <textarea rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={isHe ? "הסבר ברור: מה היתרון הגדול ולמה כדאי ללחוץ עכשיו?" : "Clear value proposition..."} style={{ ...inputStyle, resize: "vertical" }} />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-              <input value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://..." style={inputStyle} />
-              <input value={priceBadge} onChange={(e) => setPriceBadge(e.target.value)} placeholder={isHe ? "תג הטבה (🎁 חינם / 30% הנחה)" : "Promo badge"} style={inputStyle} />
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-              <input value={authorName} onChange={(e) => setAuthorName(e.target.value)} placeholder={isHe ? "שם מותג / יוצר" : "Brand / Creator"} style={inputStyle} />
-              <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} placeholder={isHe ? "טקסט כפתור פעולה (CTA)" : "CTA button label"} style={inputStyle} />
+            <input value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder={isHe ? "כותרת ראשית מושכת (חובה)" : "Headline"} style={inputStyle} required />
+            <input value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder={isHe ? "קישור שותפים / מוצר (https://...)" : "Target URL"} style={inputStyle} required />
+            <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={2} placeholder={isHe ? "תיאור קצר: מה הערך שהגולש מקבל?" : "Short description..."} style={inputStyle} />
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px", background: "#0b0f17", padding: "6px", borderRadius: "10px" }}>
+              {(["image", "video", "slides"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMediaMode(m)}
+                  style={{
+                    background: mediaMode === m ? "#9775fa" : "transparent",
+                    color: mediaMode === m ? "#0b0f17" : "#94a3b8",
+                    border: "none",
+                    borderRadius: "8px",
+                    padding: "7px",
+                    fontSize: "12px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  {m === "image" ? (isHe ? "🖼️ תמונה" : "🖼️ Image") : m === "video" ? (isHe ? "🎥 וידאו" : "🎥 Video") : (isHe ? "🎞️ שקופיות" : "🎞️ Slides")}
+                </button>
+              ))}
             </div>
 
-            <button type="button" onClick={() => setStep(2)} style={{ width: "100%", padding: "14px", borderRadius: "12px", border: "none", background: "#2481cc", color: "#fff", fontSize: "15px", fontWeight: 700, cursor: "pointer" }}>
-              {isHe ? "המשך להעלאת תמונה, וידאו וכתוביות מתוזמנות ←" : "Next: Upload Image, Video & Timed Captions →"}
+            {mediaMode === "image" && (
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder={isHe ? "הדבק קישור לתמונה או העלה ->" : "Image URL or upload ->"} style={inputStyle} />
+                <label style={{ background: "#1e293b", border: "1px solid #334155", color: "#d8b4fe", borderRadius: "10px", padding: "9px 12px", fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
+                  {isHe ? "📁 העלאה" : "📁 Upload"}
+                  <input type="file" accept="image/*" onChange={(e) => handleFileUpload(e)} style={{ display: "none" }} />
+                </label>
+              </div>
+            )}
+
+            {mediaMode === "video" && (
+              <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder={isHe ? "קישור YouTube / Shorts / Vimeo / MP4 או קישור אתר חיצוני" : "YouTube / Vimeo / MP4 / External URL"} style={inputStyle} />
+            )}
+
+            {mediaMode === "slides" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px", background: "#0b0f17", padding: "10px", borderRadius: "10px" }}>
+                {slides.map((sl, idx) => (
+                  <div key={sl.id} style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center", background: "#131a26", padding: "6px", borderRadius: "8px" }}>
+                    <span style={{ fontSize: "11px", fontWeight: 800, color: "#c084fc" }}>#{idx + 1}</span>
+                    <input value={sl.caption} onChange={(e) => setSlides((p) => p.map((s, i) => (i === idx ? { ...s, caption: e.target.value } : s)))} style={{ ...inputStyle, flex: 1, minWidth: "140px" }} />
+                    <label style={{ background: "#1e293b", color: "#cbd5e1", borderRadius: "6px", padding: "5px 8px", fontSize: "11px", cursor: "pointer" }} title={isHe ? "תמונה לפריים" : "Frame Image"}>
+                      🖼️
+                      <input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, idx)} style={{ display: "none" }} />
+                    </label>
+                    <select
+                      value={sl.fx || ""}
+                      onChange={(e) => { const v = e.target.value as SoundFxKey | ""; setSlides((p) => p.map((s, i) => (i === idx ? { ...s, fx: v } : s))); playStudioSound(v); }}
+                      style={{ ...inputStyle, width: "auto", padding: "5px 8px", fontSize: "11px" }}
+                      title={isHe ? "סאונד לפריים זה" : "Frame Sound FX"}
+                    >
+                      {FX_OPTIONS.map((f) => (<option key={f.key} value={f.key}>{isHe ? f.labelHe : f.labelEn}</option>))}
+                    </select>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSlides((p) => [...p, { id: "sl-" + Date.now(), imageUrl: "", caption: isHe ? "פריים נוסף..." : "Next frame...", sticker: "🔥", position: "bottom", durationSec: 3, fx: "chime" }])}
+                  style={{ background: "transparent", border: "1px dashed #475569", color: "#c084fc", borderRadius: "8px", padding: "5px", fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
+                >
+                  + {isHe ? "הוסף פריים / שקופית עם סאונד" : "Add Frame with Sound"}
+                </button>
+              </div>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              <input value={overlayCaption} onChange={(e) => setOverlayCaption(e.target.value)} placeholder={isHe ? "כתובית ראשית על גבי התמונה/סרטון..." : "Main overlay caption..."} style={inputStyle} />
+              {extraCaptions.map((cap, cIdx) => (
+                <div key={cIdx} style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                  <input
+                    value={cap}
+                    onChange={(e) => setExtraCaptions((prev) => prev.map((item, idx) => (idx === cIdx ? e.target.value : item)))}
+                    placeholder={isHe ? `שורת כתובית נוספת #${cIdx + 2}...` : `Extra subtitle #${cIdx + 2}...`}
+                    style={inputStyle}
+                  />
+                  <button type="button" onClick={() => setExtraCaptions((prev) => prev.filter((_, idx) => idx !== cIdx))} style={{ background: "#1e293b", border: "none", color: "#ff6b6b", borderRadius: "8px", padding: "8px 10px", cursor: "pointer", fontWeight: 800 }}>✕</button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setExtraCaptions((prev) => [...prev, ""])}
+                style={{ alignSelf: "flex-start", background: "rgba(151,117,250,0.14)", border: "1px dashed #9775fa", color: "#d8b4fe", borderRadius: "8px", padding: "5px 10px", fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
+              >
+                + {isHe ? "הוסף שורת כתובית נוספת" : "Add Subtitle Line"}
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+              {STICKERS.map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setOverlaySticker(st)}
+                  style={{
+                    background: overlaySticker === st ? "rgba(252,196,25,0.25)" : "#0b0f17",
+                    border: overlaySticker === st ? "1px solid #fcc419" : "1px solid #334155",
+                    color: overlaySticker === st ? "#fde047" : "#94a3b8",
+                    borderRadius: "8px",
+                    padding: "5px 9px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {st}
+                </button>
+              ))}
+              <div style={{ display: "flex", gap: "4px", background: "#0b0f17", padding: "3px", borderRadius: "8px", border: "1px solid #334155" }}>{(["bottom", "center", "top"] as const).map((pos) => (<button key={pos} type="button" onClick={() => setOverlayPosition(pos)} style={{ background: overlayPosition === pos ? "#2481cc" : "transparent", color: overlayPosition === pos ? "#fff" : "#94a3b8", border: "none", borderRadius: "6px", padding: "4px 8px", fontSize: "11px", fontWeight: 700, cursor: "pointer" }}>{pos === "bottom" ? (isHe ? "למטה" : "Bottom") : pos === "center" ? (isHe ? "מרכז" : "Center") : (isHe ? "למעלה" : "Top")}</button>))}</div>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <select
+                value={selectedFx}
+                onChange={(e) => { const v = e.target.value as SoundFxKey | ""; setSelectedFx(v); playStudioSound(v); }}
+                style={{ ...inputStyle, width: "auto", flex: 1 }}
+              >
+                {FX_OPTIONS.map((f) => (
+                  <option key={f.key} value={f.key}>{isHe ? f.labelHe : f.labelEn}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={toggleVoiceRecord}
+                style={{ background: recording ? "#ff6b6b" : "#1e293b", border: "1px solid #334155", color: recording ? "#0b0f17" : "#51cf66", borderRadius: "10px", padding: "9px 14px", fontSize: "12px", fontWeight: 800, cursor: "pointer" }}
+              >
+                {recording ? (isHe ? "⏹️ עצור" : "⏹️ Stop") : voiceDataUrl ? (isHe ? "🎙️ הוקלט" : "🎙️ Recorded") : (isHe ? "🎙️ הקלט קול" : "🎙️ Voice")}
+              </button>
+              <label style={{ background: "#1e293b", border: "1px solid #334155", color: "#38bdf8", borderRadius: "10px", padding: "9px 12px", fontSize: "12px", fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
+                {audioFileName ? `🎵 ${audioFileName.slice(0, 12)}` : (isHe ? "🎵 הוסף קובץ סאונד" : "🎵 Add Audio")}
+                <input
+                  type="file"
+                  accept="audio/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.item(0);
+                    if (!f) return;
+                    setAudioFileName(f.name);
+                    const r = new FileReader();
+                    r.onload = () => { if (typeof r.result === "string") setAudioTrackUrl(r.result); };
+                    r.readAsDataURL(f);
+                  }}
+                  style={{ display: "none" }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div style={{ background: "#0b0f17", border: "1px solid #1e293b", borderRadius: "16px", padding: "16px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+            <div>
+              <div style={{ fontSize: "11px", fontWeight: 800, color: "#94a3b8", marginBottom: "10px" }}>
+                {isHe ? "👁️ תצוגה מקדימה חיה לכרטיס" : "👁️ Live Card Preview"}
+              </div>
+              <div style={{ position: "relative", height: "210px", borderRadius: "12px", overflow: "hidden", background: "linear-gradient(135deg, #1e293b, #131a26)", padding: "12px", display: "flex", flexDirection: "column", justifyContent: "space-between", border: "1px solid #334155" }}>
+                {mediaMode === "image" && imageUrl ? (<img src={imageUrl} alt="preview" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.85 }} />) : mediaMode === "image" ? (<div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#475569", fontSize: "12px", fontWeight: 600 }}>{isHe ? "🖼️ כאן תוצג התמונה או הסרטון שלך" : "🖼️ Media preview area"}</div>) : null}
+                {mediaMode === "video" && (videoPreview.kind === "youtube" || videoPreview.kind === "external") && <iframe src={videoPreview.embedUrl} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }} referrerPolicy="strict-origin-when-cross-origin" />}
+                {mediaMode === "video" && videoPreview.kind === "mp4" && <video src={videoPreview.embedUrl} autoPlay muted loop playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+                <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ background: "rgba(11,15,23,0.85)", color: meta.accent, borderRadius: "999px", padding: "3px 10px", fontSize: "11px", fontWeight: 700 }}>
+                    {isHe ? meta.labelHe : meta.labelEn}
+                  </span>
+                  {overlaySticker && <span style={{ background: "rgba(0,0,0,0.8)", color: "#fcc419", borderRadius: "999px", padding: "3px 9px", fontSize: "11px", fontWeight: 700 }}>{overlaySticker}</span>}
+                </div>
+                {(overlayCaption || (mediaMode === "slides" && slides.at(0)?.caption)) && (
+                  <div style={{ position: "relative", zIndex: 2, marginTop: overlayPosition === "top" ? "6px" : "auto", marginBottom: overlayPosition === "center" ? "auto" : "0", textAlign: overlayPosition === "center" ? "center" : "inherit" }}>
+                    <div style={{ background: "rgba(0,0,0,0.82)", color: "#fff", borderRadius: "8px", padding: "6px 10px", fontSize: "12px", fontWeight: 700 }}>
+                      {mediaMode === "slides" ? slides.at(0)?.caption : overlayCaption}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ marginTop: "12px" }}>
+                <div style={{ fontSize: "15px", fontWeight: 800, color: "#fff" }}>{projectTitle || (isHe ? "כותרת הנכס תופיע כאן" : "Asset headline")}</div>
+                <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>{summary || (isHe ? "תיאור קצר וברור שמניע לפעולה..." : "Clear value summary...")}</div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              style={{ marginTop: "16px", width: "100%", background: "linear-gradient(90deg, #9775fa 0%, #2481cc 100%)", border: "none", color: "#fff", borderRadius: "12px", padding: "12px", fontSize: "14px", fontWeight: 800, cursor: "pointer" }}
+            >
+              {isHe ? "🚀 פרסם עכשיו לפיד הצמיחה" : "🚀 Publish to Growth Feed"}
             </button>
           </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ background: "#0b0f17", border: "1px dashed rgba(36,129,204,0.5)", borderRadius: "14px", padding: "14px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
-              <div>
-                <div style={{ fontSize: "13px", fontWeight: 700, color: "#ffffff" }}>
-                  {isHe ? "🛡️ העלאת תמונה מקומית מאובטחת (JPG / PNG / WebP עד 5MB)" : "🛡️ Secure Local Image Upload (JPG/PNG/WebP up to 5MB)"}
-                </div>
-                <div style={{ fontSize: "11.5px", color: "#7a8699" }}>
-                  {isHe ? "כולל אימות חתימת קובץ, הגנה מקוד זדוני ודחיסה אוטומטית" : "Includes binary signature check & auto-compression"}
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: "8px" }}>
-                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleLocalImageSelect} style={{ display: "none" }} />
-                <button type="button" onClick={() => fileInputRef.current?.click()} style={{ background: "#2481cc", border: "none", borderRadius: "10px", padding: "9px 14px", color: "#fff", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>
-                  {isHe ? "📁 בחר תמונה מהמחשב / טלפון" : "📁 Choose Image"}
-                </button>
-                {imageUrl && (
-                  <button type="button" onClick={() => setImageUrl("")} style={{ background: "rgba(255,107,107,0.18)", border: "none", borderRadius: "10px", padding: "9px 12px", color: "#ff6b6b", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
-                    {isHe ? "הסר" : "Remove"}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {uploadError && (
-              <div style={{ background: "rgba(255,107,107,0.15)", border: "1px solid rgba(255,107,107,0.4)", borderRadius: "10px", padding: "10px 12px", color: "#ff6b6b", fontSize: "12.5px" }}>
-                ⚠️ {uploadError}
-              </div>
-            )}
-
-            {imageUrl && (
-              <div style={{ borderRadius: "12px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.12)", maxHeight: "150px" }}>
-                <img src={imageUrl} alt="Preview" style={{ width: "100%", maxHeight: "150px", objectFit: "cover", display: "block" }} />
-              </div>
-            )}
-
-            <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder={isHe ? "קישור לסרטון YouTube / Shorts / Vimeo / MP4 (אופציונלי)" : "YouTube / Shorts / Vimeo / MP4 URL"} style={inputStyle} />
-            {videoUrl.trim() && (
-              <div style={{ background: videoPreview.kind !== "none" ? "rgba(81,207,102,0.15)" : "rgba(252,196,25,0.15)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "10px", padding: "8px 12px", color: videoPreview.kind !== "none" ? "#51cf66" : "#fcc419", fontSize: "12.5px" }}>
-                {videoPreview.kind !== "none"
-                  ? (isHe ? "✓ הסרטון זוהה בהצלחה ויוצג כנגן חי בכרטיס" : "✓ Valid video detected")
-                  : (isHe ? "⚠️ הזינו קישור YouTube מלא (לדוגמה https://youtu.be...)" : "⚠️ Please enter a valid YouTube or MP4 URL")}
-              </div>
-            )}
-
-            <input value={overlayCaption} onChange={(e) => setOverlayCaption(e.target.value)} placeholder={isHe ? "כתובית ראשית קבועה על גבי התצוגה..." : "Main overlay caption..."} style={inputStyle} />
-
-            <div style={{ background: "rgba(151,117,250,0.1)", border: "1px solid rgba(151,117,250,0.3)", borderRadius: "14px", padding: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: "13px", color: "#e6edf7" }}>
-                  {isHe ? "🎬 כתוביות מתוזמנות לפי פריים / שניות (מתחלפות על התצוגה)" : "🎬 Frame/Time Timed Captions"}
-                </strong>
-                <button type="button" onClick={addTimedFrame} style={{ background: "#9775fa", border: "none", borderRadius: "8px", padding: "6px 12px", color: "#fff", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
-                  {isHe ? "+ הוסף פריים מתוזמן" : "+ Add Frame"}
-                </button>
-              </div>
-              {timedCaptions.map((tc, idx) => (
-                <div key={tc.id} style={{ display: "grid", gridTemplateColumns: "64px 64px 1fr 34px", gap: "6px", alignItems: "center" }}>
-                  <input type="number" min={0} value={tc.startSec} onChange={(e) => {
-                    const next = [...timedCaptions];
-                    next[idx] = { ...tc, startSec: Number(e.target.value) };
-                    setTimedCaptions(next);
-                  }} style={{ ...inputStyle, padding: "7px 8px", fontSize: "12px" }} title="Start sec" />
-                  <input type="number" min={1} value={tc.endSec} onChange={(e) => {
-                    const next = [...timedCaptions];
-                    next[idx] = { ...tc, endSec: Number(e.target.value) };
-                    setTimedCaptions(next);
-                  }} style={{ ...inputStyle, padding: "7px 8px", fontSize: "12px" }} title="End sec" />
-                  <input value={tc.text} onChange={(e) => {
-                    const next = [...timedCaptions];
-                    next[idx] = { ...tc, text: e.target.value };
-                    setTimedCaptions(next);
-                  }} style={{ ...inputStyle, padding: "7px 10px", fontSize: "12px" }} />
-                  <button type="button" onClick={() => setTimedCaptions(timedCaptions.filter((x) => x.id !== tc.id))} style={{ background: "rgba(255,107,107,0.2)", border: "none", borderRadius: "8px", padding: "7px", color: "#ff6b6b", cursor: "pointer" }}>✕</button>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-              {STICKERS.map((st) => (
-                <button key={st} type="button" onClick={() => setOverlaySticker(st)} style={{ padding: "7px 11px", borderRadius: "10px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: 700, background: overlaySticker === st ? "#9775fa" : "#1e293b", color: "#fff" }}>{st}</button>
-              ))}
-              <select value={overlayPosition} onChange={(e) => setOverlayPosition(e.target.value as OverlayPosition)} style={{ ...inputStyle, width: "auto", padding: "7px 10px", fontSize: "12px" }}>
-                <option value="bottom">{isHe ? "מיקום: למטה" : "Bottom"}</option>
-                <option value="center">{isHe ? "מיקום: מרכז" : "Center"}</option>
-                <option value="top">{isHe ? "מיקום: למעלה" : "Top"}</option>
-              </select>
-            </div>
-
-            <div style={{ background: "#0b0f17", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "12px", padding: "10px 12px", display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                {FX_LIST.map((fx) => (
-                  <button key={fx.key || "none"} type="button" onClick={() => { setSelectedFx(fx.key); if (fx.key) playStudioSound(fx.key); }} style={{ padding: "6px 10px", borderRadius: "8px", border: selectedFx === fx.key ? "1px solid #51cf66" : "1px solid transparent", background: selectedFx === fx.key ? "rgba(81,207,102,0.18)" : "#1e293b", color: selectedFx === fx.key ? "#51cf66" : "#b8c1cf", fontSize: "12px", cursor: "pointer" }}>
-                    {isHe ? fx.labelHe : fx.labelEn}
-                  </button>
-                ))}
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
-                <input ref={audioInputRef} type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a" onChange={handleLocalAudioSelect} style={{ display: "none" }} />
-                <button type="button" onClick={() => audioInputRef.current?.click()} style={{ padding: "7px 12px", borderRadius: "10px", border: "1px solid rgba(36,129,204,0.45)", background: "rgba(36,129,204,0.18)", color: "#e6edf7", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
-                  {audioFileName ? (isHe ? "🎵 " + audioFileName.slice(0, 14) : "🎵 " + audioFileName.slice(0, 14)) : (isHe ? "🎵 העלה סאונד" : "🎵 Upload Audio")}
-                </button>
-                <button type="button" onClick={toggleRecordVoice} style={{ padding: "7px 12px", borderRadius: "10px", border: "none", background: recording ? "#ff6b6b" : "rgba(151,117,250,0.22)", color: recording ? "#fff" : "#e6edf7", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
-                  {recording ? (isHe ? "⏹ עצור" : "⏹ Stop") : voiceDataUrl ? (isHe ? "✓ שמע פעיל" : "✓ Audio Ready") : (isHe ? "🎙 הקלט קול" : "🎙 Voice")}
-                </button>
-                {voiceDataUrl && (
-                  <button type="button" onClick={() => { setVoiceDataUrl(""); setAudioFileName(""); }} style={{ padding: "7px 9px", borderRadius: "8px", border: "none", background: "rgba(255,107,107,0.18)", color: "#ff6b6b", fontSize: "11px", fontWeight: 700, cursor: "pointer" }} title={isHe ? "הסר שמע" : "Remove audio"}>
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: "10px", marginTop: "4px" }}>
-              <button type="button" onClick={() => setStep(1)} style={{ padding: "13px 16px", borderRadius: "12px", border: "none", background: "#1e293b", color: "#b8c1cf", fontWeight: 700, cursor: "pointer" }}>
-                {isHe ? "→ חזרה" : "← Back"}
-              </button>
-              <button type="button" disabled={!projectTitle.trim()} onClick={handleSubmit} style={{ flex: 1, padding: "13px", borderRadius: "12px", border: "none", background: projectTitle.trim() ? "#51cf66" : "rgba(81,207,102,0.3)", color: "#0b0f17", fontSize: "15px", fontWeight: 800, cursor: projectTitle.trim() ? "pointer" : "not-allowed" }}>
-                {editingPost ? (isHe ? "💾 שמירת שינויים ועדכון הפיד" : "💾 Save Changes") : (isHe ? "🚀 פרסום מיידי לפיד, לאדמין ולתיק העבודות" : "🚀 Publish Now")}
-              </button>
-            </div>
-          </div>
-        )}
+        </form>
       </div>
     </div>
   );
