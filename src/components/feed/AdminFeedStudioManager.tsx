@@ -1,84 +1,100 @@
 "use client";
-
 import React, { useEffect, useState } from "react";
-import { Sparkles, Plus, Edit3, Trash2, Crown } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { useStudioLang } from "@/lib/i18n-engine";
-import { DecodedBentoPost, decodeBentoRow } from "@/lib/bento-feed-engine";
-import BentoCardBuilder from "@/components/feed/BentoCardBuilder";
+import UnifiedStudioModal from "@/components/feed/UnifiedStudioModal";
+import {
+  ASSET_META,
+  PlatformImportItem,
+  UnifiedGrowthPost,
+  loadPersistentPosts,
+  loadPlatformImports,
+  savePersistentPosts,
+} from "@/lib/unified-growth-engine";
 
-export default function AdminFeedStudioManager({ onNotify }: { onNotify: (msg: string) => void }) {
-  const { isHe } = useStudioLang();
-  const [posts, setPosts] = useState<DecodedBentoPost[]>([]);
-  const [adminId, setAdminId] = useState<string | null>(null);
-  const [builderOpen, setBuilderOpen] = useState(false);
-  const [editingPost, setEditingPost] = useState<DecodedBentoPost | null>(null);
-
-  const loadAll = async () => {
-    const { data } = await supabase.from("feed_posts").select("*").order("boost_credits", { ascending: false }).order("created_at", { ascending: false }).limit(60);
-    if (data) setPosts(data.map((r) => decodeBentoRow(r, isHe)));
-  };
+export default function AdminFeedStudioManager({ onNotify }: { onNotify?: (m: string) => void }) {
+  const [posts, setPosts] = useState<UnifiedGrowthPost[]>([]);
+  const [imports, setImports] = useState<PlatformImportItem[]>([]);
+  const [editingPost, setEditingPost] = useState<UnifiedGrowthPost | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    loadAll();
-    supabase.auth.getUser().then(({ data }) => { if (data.user) setAdminId(data.user.id); });
-  }, [isHe]);
+    setPosts(loadPersistentPosts(true));
+    setImports(loadPlatformImports(true));
+  }, []);
 
-  const promoteFeatured = async (p: DecodedBentoPost) => {
-    await supabase.from("feed_posts").update({ boost_credits: Math.max(25, p.boost_credits + 15), is_approved: true }).eq("id", p.id);
-    onNotify(isHe ? "הכרטיס הוקפץ לנבחרים (Featured)!" : "Promoted to Featured!");
-    loadAll();
+  const sync = (next: UnifiedGrowthPost[]) => {
+    setPosts(next);
+    savePersistentPosts(next); if (onNotify) onNotify('✓ הפיד עודכן וסונכרן בהצלחה');
   };
 
-  const deletePost = async (id: string) => {
-    await supabase.from("feed_posts").delete().eq("id", id);
-    onNotify(isHe ? "הכרטיס הוסר מהלוח." : "Card deleted.");
-    loadAll();
+  const handleSave = (postObj: UnifiedGrowthPost, isEdit: boolean) => {
+    if (isEdit) {
+      sync(posts.map((p) => (p.id === postObj.id ? postObj : p)));
+    } else {
+      sync([postObj, ...posts]);
+    }
+    setEditingPost(null);
   };
 
   return (
-    <div className="card-surface" style={{ padding: 18 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+    <div dir="rtl" style={{ background: "#131a26", border: "1px solid rgba(151,117,250,0.3)", borderRadius: "18px", padding: "20px", color: "#fff", display: "flex", flexDirection: "column", gap: "16px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
         <div>
-          <h2 style={{ fontSize: 15, fontWeight: 900, color: "#fbbf24", margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
-            <Sparkles size={16} /> {isHe ? "ניהול כרטיסי Bento Showcase ותבניות (ללא קוד)" : "Bento Showcase & Templates Manager"}
-          </h2>
-          <p style={{ fontSize: 12, color: "#94a3b8", margin: "3px 0 0" }}>
-            {isHe ? "צור, ערוך, נעץ כנבחרים (Featured) או מחק כרטיסים ישירות מכאן." : "Create, edit, feature or delete showcase cards."}
+          <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>🎛️ מנהל פיד, קישורי שותפים ותוכן שיווקי (מסונכרן חי)</h3>
+          <p style={{ margin: "4px 0 0", fontSize: "12.5px", color: "#b8c1cf" }}>
+            שליטה מלאה על כל הפרסומים בדף /feed — עריכה, הצמדה, הסתרה ומחיקה ללא צורך בשינוי קוד.
           </p>
         </div>
-        <button type="button" onClick={() => { setEditingPost(null); setBuilderOpen((b) => !b); }} className="btn-primary" style={{ width: "auto", height: 34, padding: "0 14px", fontSize: 12, background: "#10b981", color: "#052e16", fontWeight: 900 }}>
-          <Plus size={14} /> {isHe ? "צור כרטיס חדש" : "New Card"}
+        <button
+          type="button"
+          onClick={() => { setEditingPost(null); setModalOpen(true); }}
+          style={{ background: "#2481cc", border: "none", borderRadius: "12px", padding: "10px 16px", color: "#fff", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
+        >
+          + הוספת קמפיין / קישור חדש
         </button>
       </div>
 
-      <BentoCardBuilder
-        isOpen={builderOpen}
-        onClose={() => setBuilderOpen(false)}
-        userId={adminId}
-        userName="ProofCraft Admin"
-        initialPost={editingPost}
-        userPostCount={posts.length}
-        isHe={isHe}
-        onSaved={loadAll}
-        onNotify={onNotify}
-      />
-
-      <div style={{ display: "grid", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
         {posts.map((p) => (
-          <div key={p.id} style={{ padding: "10px 12px", borderRadius: 12, background: "rgba(255,255,255,0.03)", border: p.isFeatured ? "1px solid rgba(251,191,36,0.45)" : "1px solid rgba(255,255,255,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-            <div style={{ minWidth: 0, flex: "1 1 240px" }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#f8fafc" }}>{p.project_title}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>{p.author_name} · Boost: <strong style={{ color: "#fbbf24" }}>{p.boost_credits}</strong></div>
+          <div key={p.id} style={{ background: "#0b0f17", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "14px", padding: "14px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+            <div style={{ flex: "1 1 260px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                <span style={{ fontSize: "11px", color: ASSET_META[p.assetKind]?.accent || "#fcc419", fontWeight: 700 }}>
+                  {ASSET_META[p.assetKind]?.labelHe}
+                </span>
+                {p.pinnedByAdmin && <span style={{ fontSize: "11px", color: "#fcc419", fontWeight: 800 }}>📌 מוצמד</span>}
+                {p.adminHidden && <span style={{ fontSize: "11px", color: "#ff6b6b", fontWeight: 800 }}>👁️ מוסתר</span>}
+              </div>
+              <strong style={{ fontSize: "14.5px" }}>{p.projectTitle}</strong>
+              <div style={{ fontSize: "12px", color: "#7a8699", marginTop: "2px" }}>
+                ✓ {p.verifyCount} אימותים · 👆 {p.clickCount} הקלקות · 💬 {p.feedbacks.length} תגובות
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" onClick={() => promoteFeatured(p)} className="btn-ghost" style={{ height: 30, padding: "0 9px", fontSize: 11, color: "#fbbf24" }}><Crown size={12} /> Featured</button>
-              <button type="button" onClick={() => { setEditingPost(p); setBuilderOpen(true); }} className="btn-ghost" style={{ height: 30, padding: "0 9px", fontSize: 11, color: "#38bdf8" }}><Edit3 size={12} /></button>
-              <button type="button" onClick={() => deletePost(p.id)} className="btn-ghost" style={{ height: 30, padding: "0 9px", fontSize: 11, color: "#f87171" }}><Trash2 size={12} /></button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+              <button type="button" onClick={() => { setEditingPost(p); setModalOpen(true); }} style={{ background: "rgba(151,117,250,0.2)", border: "none", borderRadius: "8px", padding: "7px 12px", color: "#e6edf7", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
+                ✏️ עריכה מלאה
+              </button>
+              <button type="button" onClick={() => sync(posts.map((x) => (x.id === p.id ? { ...x, pinnedByAdmin: !x.pinnedByAdmin } : x)))} style={{ background: "#1e293b", border: "none", borderRadius: "8px", padding: "7px 12px", color: "#fcc419", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
+                {p.pinnedByAdmin ? "הסר הצמדה" : "📌 הצמד"}
+              </button>
+              <button type="button" onClick={() => sync(posts.map((x) => (x.id === p.id ? { ...x, adminHidden: !x.adminHidden } : x)))} style={{ background: "#1e293b", border: "none", borderRadius: "8px", padding: "7px 12px", color: "#b8c1cf", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
+                {p.adminHidden ? "הצג" : "הסתר"}
+              </button>
+              <button type="button" onClick={() => sync(posts.filter((x) => x.id !== p.id))} style={{ background: "rgba(255,107,107,0.2)", border: "none", borderRadius: "8px", padding: "7px 12px", color: "#ff6b6b", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
+                🗑️ מחק
+              </button>
             </div>
           </div>
         ))}
       </div>
+
+      <UnifiedStudioModal
+        open={modalOpen}
+        isHe={true}
+        imports={imports}
+        editingPost={editingPost}
+        onClose={() => { setModalOpen(false); setEditingPost(null); }}
+        onPublish={handleSave}
+      />
     </div>
   );
 }

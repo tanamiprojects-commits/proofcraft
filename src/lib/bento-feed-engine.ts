@@ -109,10 +109,15 @@ export function resolveCleanMediaEmbed(rawUrl?: string): { kind: "youtube" | "mp
   if (!clean) return { kind: "none", url: "" };
   const yt = clean.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   if (yt && yt.at(1)) {
-    const id = yt.at(1);
-    return { kind: "youtube", videoId: id, url: `https://youtube.com{id}?rel=0&modestbranding=1&playsinline=1` };
+    const id = String(yt.at(1));
+    return { kind: "youtube", videoId: id, url: "https://www.youtube.com/embed/" + id + "?rel=0&modestbranding=1&playsinline=1" };
   }
-  if (clean.startsWith("https://") && /\.(mp4|webm|ogg)(\?|$)/i.test(clean)) {
+  const vm = clean.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vm && vm.at(1)) {
+    const vid = String(vm.at(1));
+    return { kind: "youtube", videoId: vid, url: "https://vimeo.com" + vid };
+  }
+  if (/^https?:\/\//i.test(clean) && /\.(mp4|webm|ogg)(\?|$)/i.test(clean)) {
     return { kind: "mp4", url: clean };
   }
   return { kind: "none", url: "" };
@@ -229,3 +234,18 @@ export function buildViralShareKit(post: DecodedBentoPost, feedUrl: string, isHe
     copyText: pitch,
   };
 }
+export const STUDIO_BACKGROUNDS: Record<string, { labelHe: string; labelEn: string; css: string }> = {
+  cyber_navy: { labelHe: "כחול הייטק עמוק", labelEn: "Deep Cyber Navy", css: "linear-gradient(135deg, #090d16 0%, #0f2942 50%, #0284c7 100%)" },
+  royal_gold: { labelHe: "זהב יוקרתי", labelEn: "Royal Luxury Gold", css: "linear-gradient(135deg, #0d0b07 0%, #422006 55%, #d97706 100%)" },
+  emerald_pro: { labelHe: "אמרלד עסקי", labelEn: "Emerald Business", css: "linear-gradient(135deg, #05130e 0%, #064e3b 55%, #10b981 100%)" },
+  neon_violet: { labelHe: "סגול קריאייטיב", labelEn: "Neon Creative Violet", css: "linear-gradient(135deg, #0f071c 0%, #3b0764 55%, #8b5cf6 100%)" },
+  crimson_alert: { labelHe: "אדום מבצע חם", labelEn: "Hot Deal Crimson", css: "linear-gradient(135deg, #160709 0%, #7f1d1d 55%, #ef4444 100%)" },
+};
+
+export const STUDIO_CAPTION_PACKS: { tagHe: string; tagEn: string; textHe: string; textEn: string; stickerHe: string }[] = [
+  { tagHe: "🚀 השקת מערכת AI", tagEn: "🚀 AI Launch", textHe: "חוסכים שעות של עבודה ידנית בלחיצת כפתור אחת", textEn: "Save hours of manual work in one click", stickerHe: "🚀 חדש במערכת" },
+  { tagHe: "🔥 דיל שותפים", tagEn: "🔥 Hot Deal", textHe: "הטבה בלעדית לזמן מוגבל דרך הקישור המאומת שלנו", textEn: "Exclusive limited-time deal via our verified link", stickerHe: "🔥 דיל לוהט" },
+  { tagHe: "💎 חבילת הקשר", tagEn: "💎 Context Pack", textHe: "תבנית מוכנה להעתקה ישירה שעובדת בכל מודל חכם", textEn: "Ready-to-copy prompt template for any AI model", stickerHe: "💎 מוכן לשימוש" },
+  { tagHe: "⭐ הוכחת ביצוע", tagEn: "⭐ Proof of Work", textHe: "תוצאות אמיתיות מהשטח — בדקו, אמתו ושכפלו בעצמכם", textEn: "Real verified results — inspect, verify & clone", stickerHe: "✓ מאומת" },
+  { tagHe: "⚡ קריאה לפעולה", tagEn: "⚡ Call to Action", textHe: "לחצו עכשיו על הכפתור למטה והתחילו תוך 30 שניות", textEn: "Click below now and get started in 30 seconds", stickerHe: "⚡ התחל עכשיו" },
+];
