@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, getPrivilegedDbClient, verifyAdminBearer } from "@/lib/server-auth-guard";
+import { sanitizePlainText } from "@/lib/security-utils";
 
 let memGov = { enabled: true, notice: "", requireAdminForReset: true };
-let memTickets: unknown[] = [];
+let memTickets: Record<string, unknown>[] = [];
 
 export async function GET() {
   try {
@@ -11,7 +12,7 @@ export async function GET() {
       const { data: g } = await db.from("site_settings").select("value").eq("key", "vault_governance").maybeSingle();
       const { data: t } = await db.from("site_settings").select("value").eq("key", "vault_reset_tickets").maybeSingle();
       if (g?.value) memGov = g.value;
-      if (Array.isArray(t?.value)) memTickets = t.value;
+      if (Array.isArray(t?.value)) memTickets = t.value as Record<string, unknown>[];
     }
   } catch {}
   return NextResponse.json({ governance: memGov, tickets: memTickets });
@@ -33,12 +34,22 @@ export async function POST(req: Request) {
     }
 
     if (key === "vault_reset_tickets" && !adminCheck.ok) {
-      const incoming = Array.isArray(body.value) ? body.value : [];
-      const newest = incoming;
-      const isValidPendingTicket = newest && typeof newest === "object" && newest.status === "pending" && !newest.approvalCode && typeof newest.userEmail === "string";
-      if (!isValidPendingTicket) {
+      if (!Array.isArray(body.value) || body.value.length === 0) {
+        return NextResponse.json({ ok: false, error: "Invalid ticket payload." }, { status: 400 });
+      }
+      const newest = body.value.at(0) as Record<string, unknown> | undefined;
+      const email = sanitizePlainText(String(newest?.userEmail || ""), 120);
+      const isValidPendingTicket =
+        newest &&
+        typeof newest === "object" &&
+        newest.status === "pending" &&
+        !newest.approvalCode &&
+        email.includes("@");
+
+      if (!isValidPendingTicket || body.value.length < memTickets.length) {
         return NextResponse.json({ ok: false, error: "Admin authorization required to modify or approve vault tickets." }, { status: 403 });
       }
+      body.value = [{ ...newest, userEmail: email }, ...memTickets].slice(0, 100);
     }
 
     if (key === "vault_governance") memGov = body.value;

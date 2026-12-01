@@ -18,6 +18,7 @@ import AdminFeedStudioManager from "@/components/feed/AdminFeedStudioManager";
 import AdminGuideDrawer from "@/components/AdminGuideDrawer";
 import { downloadCsvReport } from "@/lib/csv-export";
 import VerifiedProofsPanel from "@/components/VerifiedProofsPanel";
+import AdminSystemBackupVault from "@/components/AdminSystemBackupVault";
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "tanami.projects@gmail.com";
 
@@ -458,6 +459,8 @@ export default function AdminCommandCenterPage() {
           </div>
         </div>
       )}
+
+      <AdminSystemBackupVault isHe={isHe} onNotify={showMsg} />
 
       {replyTarget && (<div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 95, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}><div className="card-surface" style={{ maxWidth: 480, width: "100%", padding: 20 }}><h3 style={{ fontSize: 16, fontWeight: 800, color: "#f8fafc", marginBottom: 8 }}>Reply to {replyTarget.sender_name}</h3><div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>{GLOBAL_REPLY_TEMPLATES.map((tpl) => (<button key={tpl.label} type="button" onClick={() => setReplyText(tpl.text)} style={{ fontSize: 11, padding: "4px 9px", borderRadius: 8, background: "rgba(56,189,248,0.12)", border: "1px solid rgba(56,189,248,0.3)", color: "#38bdf8", cursor: "pointer" }}>+ {tpl.label}</button>))}</div><textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={4} className="input-dark" style={{ width: "100%", marginBottom: 12 }} /><div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><button onClick={() => setReplyTarget(null)} className="btn-ghost">Cancel</button><button onClick={sendSupportReply} className="btn-primary" style={{ width: "auto" }}>Send Reply</button></div></div></div>)}
       {warnTarget && (<div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 95, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}><div className="card-surface" style={{ maxWidth: 460, width: "100%", padding: 20 }}><h3 style={{ fontSize: 16, fontWeight: 800, color: "#fbbf24", marginBottom: 8 }}>Issue Warning to {warnTarget.full_name}</h3><div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>{GLOBAL_WARNING_TEMPLATES.map((tpl) => (<button key={tpl.label} type="button" onClick={() => setWarnText(tpl.text)} style={{ fontSize: 11, padding: "4px 9px", borderRadius: 8, background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.3)", color: "#fbbf24", cursor: "pointer" }}>+ {tpl.label}</button>))}</div><input value={warnText} onChange={(e) => setWarnText(e.target.value)} className="input-dark" style={{ width: "100%", marginBottom: 12 }} /><div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><button onClick={() => setWarnTarget(null)} className="btn-ghost">Cancel</button><button onClick={sendWarningToUser} className="btn-primary" style={{ width: "auto" }}>Send Warning</button></div></div></div>)}
