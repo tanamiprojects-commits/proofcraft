@@ -175,35 +175,36 @@ export default function BentoShowcaseCard({
             />
           )}
           {video.kind === "external" && (
-            <div style={{ position: "absolute", inset: 0, width: "100%", height: "100%", background: "#0b0f17" }}>
-              <iframe
-                src={video.embedUrl}
-                title={post.projectTitle}
-                style={{ width: "100%", height: "100%", border: "none", opacity: 0.9 }}
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-              <a
-                href={video.embedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onTrackClick(post.id)}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  zIndex: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "linear-gradient(to top, rgba(11,15,23,0.78), rgba(11,15,23,0.18))",
-                  textDecoration: "none",
-                }}
-              >
-                <span style={{ background: "rgba(15,23,42,0.9)", border: "1px solid rgba(151,117,250,0.45)", color: "#e2e8f0", borderRadius: "999px", padding: "5px 12px", fontSize: "11px", fontWeight: 700 }}>
-                  🌐 {video.embedUrl.replace(/^https?:\/\//, "").slice(0, 32)} ↗
-                </span>
-              </a>
-            </div>
+            <a
+              href={video.embedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onTrackClick(post.id)}
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                background: "radial-gradient(circle at 50% 35%, rgba(151,117,250,0.22) 0%, #131a26 55%, #0b0f17 100%)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "10px",
+                padding: "16px",
+                textDecoration: "none",
+              }}
+            >
+              <div style={{ width: "44px", height: "44px", borderRadius: "14px", background: "rgba(151,117,250,0.16)", border: "1px solid rgba(151,117,250,0.45)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "20px" }}>
+                🌐
+              </div>
+              <span style={{ background: "rgba(11,15,23,0.92)", border: "1px solid rgba(81,207,102,0.5)", color: "#f8fafc", borderRadius: "999px", padding: "6px 14px", fontSize: "12px", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "6px", boxShadow: "0 4px 14px rgba(0,0,0,0.4)" }}>
+                {video.embedUrl.replace(/^https?:\/\//, "").slice(0, 36)} ↗
+              </span>
+              <span style={{ fontSize: "11px", color: "#94a3b8", fontWeight: 600 }}>
+                {isHe ? "לחץ לפתיחת הקישור החיצוני בחלון חדש" : "Click to open live external destination"}
+              </span>
+            </a>
           )}
           {video.kind === "none" && activeImage && !imgBroken && (
             <img
