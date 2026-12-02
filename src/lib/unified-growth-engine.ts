@@ -106,28 +106,44 @@ export function getQuickStarterBlueprints(isHe: boolean): PlatformImportItem[] {
 const STORAGE_KEY = "proofcraft_unified_feed_v3_clean";
 const DELETED_KEY = "proofcraft_deleted_post_ids_v1";
 
+export function normalizeExternalHref(rawUrl?: string): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/")) return trimmed;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(trimmed)) return `https://${trimmed}`;
+  return "";
+}
+
 export function resolveVideoEmbed(rawUrl?: string, autoplay = false): { kind: "youtube" | "mp4" | "external" | "none"; embedUrl: string } {
-  const clean = (rawUrl || "").trim();
+  const clean = normalizeExternalHref(rawUrl);
   if (!clean) return { kind: "none", embedUrl: "" };
-  const ytEmbedPrefix = ["https:/", "://youtube.com", "embed"].join("/") + "/";
-  const vmEmbedPrefix = ["https:/", "://vimeo.com", "video"].join("/") + "/";
   let ytId = "";
   try {
     const u = new URL(clean);
     const host = u.hostname.replace(/^www\./, "").toLowerCase();
     const parts = u.pathname.split("/").filter(Boolean);
     if (host === "youtu.be" && parts.length > 0) ytId = String(parts.at(0) || "");
-    else if (host === "youtube.com") {
+    else if (host === "youtube.com" || host === ["m", "youtube", "com"].join(".")) {
       if (u.searchParams.get("v")) ytId = String(u.searchParams.get("v") || "");
       else if (parts.length >= 2 && (parts.at(0) === "embed" || parts.at(0) === "shorts" || parts.at(0) === "live")) ytId = String(parts.at(1) || "");
     }
     if (ytId) {
-      const autoParams = autoplay ? "&autoplay=1&mute=1&loop=1&playlist=" + ytId : "";
-      return { kind: "youtube", embedUrl: ytEmbedPrefix + ytId + "?rel=0&modestbranding=1&playsinline=1" + autoParams };
+      const out = new URL(clean);
+      out.protocol = "https:";
+      out.hostname = ["www", "youtube", "com"].join(".");
+      out.pathname = "/embed/" + ytId;
+      out.search = "?rel=0&modestbranding=1&playsinline=1" + (autoplay ? "&autoplay=1&mute=1&loop=1&playlist=" + ytId : "");
+      return { kind: "youtube", embedUrl: out.toString() };
     }
     if (host === "vimeo.com" && parts.length > 0) {
       const vmId = String(parts.at(parts.length - 1) || "");
-      return { kind: "youtube", embedUrl: vmEmbedPrefix + vmId + (autoplay ? "?autoplay=1&muted=1&loop=1" : "") };
+      const out = new URL(clean);
+      out.protocol = "https:";
+      out.hostname = ["player", "vimeo", "com"].join(".");
+      out.pathname = "/video/" + vmId;
+      out.search = autoplay ? "?autoplay=1&muted=1&loop=1" : "";
+      return { kind: "youtube", embedUrl: out.toString() };
     }
     const lowerPath = u.pathname.toLowerCase();
     if (lowerPath.endsWith(".mp4") || lowerPath.endsWith(".webm") || lowerPath.endsWith(".ogg")) return { kind: "mp4", embedUrl: clean };
@@ -176,7 +192,7 @@ export function loadPersistentPosts(isHe: boolean): UnifiedGrowthPost[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     const deleted = readDeletedIds();
-    return Array.isArray(parsed) ? parsed.filter((p) => p?.id && !deleted.has(p.id)) : [];
+    if (!Array.isArray(parsed)) return []; const m = new Map<string, UnifiedGrowthPost>(); parsed.forEach((p) => { if (p?.id && !deleted.has(p.id) && !m.has(p.id)) m.set(p.id, p); }); return Array.from(m.values());
   } catch { return []; }
 }
 
@@ -188,7 +204,7 @@ export async function syncFeedFromCloud(isHe: boolean): Promise<UnifiedGrowthPos
     if (!res.ok) return local;
     const data = await res.json();
     const remote: UnifiedGrowthPost[] = (Array.isArray(data?.posts) ? data.posts : []).filter((p: UnifiedGrowthPost) => p?.id && !deleted.has(p.id));
-    if (remote.length === 0 && local.length > 0) { savePersistentPosts(local); return local; }
+    if (remote.length === 0 && local.length > 0) { return local; }
     const mergedMap = new Map<string, UnifiedGrowthPost>();
     [...local, ...remote].forEach((p) => { if (p?.id && !mergedMap.has(p.id)) mergedMap.set(p.id, p); });
     const merged = Array.from(mergedMap.values());
@@ -209,7 +225,7 @@ export function savePersistentPosts(posts: UnifiedGrowthPost[]): void {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
     const portfolioSync = posts.flatMap((p) => (p.feedbacks || []).map((f) => ({ postTitle: p.projectTitle, author: f.author, text: f.text, createdAt: f.createdAt })));
     window.localStorage.setItem("proofcraft_portfolio_feedback_sync", JSON.stringify(portfolioSync));
-    window.dispatchEvent(new Event("proofcraft:sync-now"));
+    queueMicrotask(() => window.dispatchEvent(new Event("proofcraft:sync-now")));
     supabase.auth.getSession().then(({ data }) => {
       const token = data?.session?.access_token;
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -220,7 +236,7 @@ export function savePersistentPosts(posts: UnifiedGrowthPost[]): void {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("storage", (e) => { if (e.key === STORAGE_KEY) window.dispatchEvent(new Event("proofcraft:sync-now")); });
+  window.addEventListener("storage", (e) => { if (e.key === STORAGE_KEY) queueMicrotask(() => window.dispatchEvent(new Event("proofcraft:sync-now"))); });
 }
 
 export function loadPlatformImports(isHe: boolean): PlatformImportItem[] {

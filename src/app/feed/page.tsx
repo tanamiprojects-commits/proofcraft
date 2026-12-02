@@ -25,6 +25,7 @@ export default function UnifiedGrowthFeedPage() {
   const [activeFilter, setActiveFilter] = useState<"all" | GrowthAssetKind>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"trust" | "newest" | "popular">("trust");
+  const [visibleLimit, setVisibleLimit] = useState<number>(12);
   const [studioOpen, setStudioOpen] = useState(false);
   const [selectedImport, setSelectedImport] = useState<PlatformImportItem | null>(null);
 
@@ -134,6 +135,7 @@ export default function UnifiedGrowthFeedPage() {
       dir={dir}
       style={{ minHeight: "100vh", background: "#0b0f17", color: "#f8fafc", padding: "24px 16px 64px" }}
     >
+
       <style>{`
         .pc-feed-wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
         .pc-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -148,7 +150,6 @@ export default function UnifiedGrowthFeedPage() {
           .pc-cards-grid, .pc-empty-grid, .pc-kpi-grid, .pc-steps-grid { grid-template-columns: 1fr; }
         }
       `}</style>
-
       <div className="pc-feed-wrap">
         <header
           style={{
@@ -342,8 +343,9 @@ export default function UnifiedGrowthFeedPage() {
             </div>
           </section>
         ) : (
+          <>
           <section className="pc-cards-grid">
-            {filteredPosts.map((post) => (
+            {Array.from(new Map(filteredPosts.map((item) => [item.id, item])).values()).slice(0, visibleLimit).map((post) => (
               <BentoShowcaseCard
                 key={post.id}
                 post={post}
@@ -357,6 +359,14 @@ export default function UnifiedGrowthFeedPage() {
               />
             ))}
           </section>
+          {filteredPosts.length > visibleLimit && (
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginTop: "8px", flexWrap: "wrap" }}>
+              <button type="button" onClick={() => setVisibleLimit((prev) => prev + 12)} style={{ padding: "10px 22px", borderRadius: "12px", background: "#131a26", border: "1px solid rgba(151,117,250,0.45)", color: "#f8fafc", fontSize: "13px", fontWeight: 800, cursor: "pointer" }}>
+                {t(`Load More (${visibleLimit} of ${filteredPosts.length})`, `טען פרסומים נוספים (מציג ${visibleLimit} מתוך ${filteredPosts.length})`)}
+              </button>
+            </div>
+          )}
+          </>
         )}
       </div>
 

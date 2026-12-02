@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Globe, MapPin, Copy, CheckCircle2, ExternalLink, Sparkles, Share2 } from "lucide-react";
 import { useStudioLang } from "@/lib/i18n-engine";
 
@@ -86,7 +86,12 @@ export default function StandaloneProductGrowthKit() {
   const [copiedType, setCopiedType] = useState<"pitch" | "url" | null>(null);
 
   const product = STANDALONE_PRODUCTS.find((p) => p.id === selectedId) || STANDALONE_PRODUCTS[0];
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
+  const [origin, setOrigin] = useState<string>("https://studio.tanami360.com");
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setOrigin(window.location.origin);
+    }
+  }, []);
   const shareUrl = `${origin}${product.route}?product=${product.id}&market=${market}&utm_source=${market === "local" ? "israel_local" : "global_saas"}`;
   const activePitch = market === "local" ? product.localPitchHe : product.globalPitchEn;
   const activeChannels = market === "local" ? product.localChannelsHe : product.globalChannelsEn;
