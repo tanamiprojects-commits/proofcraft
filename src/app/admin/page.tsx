@@ -19,6 +19,7 @@ import AdminGuideDrawer from "@/components/AdminGuideDrawer";
 import { downloadCsvReport } from "@/lib/csv-export";
 import VerifiedProofsPanel from "@/components/VerifiedProofsPanel";
 import AdminSystemBackupVault from "@/components/AdminSystemBackupVault";
+import AdminPageControlMatrix from "@/components/AdminPageControlMatrix";
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "tanami.projects@gmail.com";
 
@@ -82,7 +83,7 @@ const GLOBAL_WARNING_TEMPLATES = [
 export default function AdminCommandCenterPage() {
   const { isHe, dir, t } = useStudioLang();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
-  const [activeTab, setActiveTab] = useState<"queue" | "ecosystem" | "users" | "support" | "feed" | "tracks" | "broadcast">("queue");
+  const [activeTab, setActiveTab] = useState<"pages" | "queue" | "ecosystem" | "users" | "support" | "feed" | "tracks" | "broadcast">("pages");
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [userSearch, setUserSearch] = useState("");
   const [userSegment, setUserSegment] = useState<"all" | "verified" | "unverified" | "paid" | "banned">("all");
@@ -193,7 +194,7 @@ export default function AdminCommandCenterPage() {
 
   const approveCommercialCampaign = async (ticket: SupportRow) => {
     const match = ticket.message.match(/Post ID:\s*([a-zA-Z0-9-]+)/);
-    const postId = match ? match : null;
+    const postId = match ? match[1] : null;
     if (postId) {
       await supabase.from("feed_posts").update({ is_pinned: true, status: "approved", admin_verified: true }).eq("id", postId);
     }
@@ -309,11 +310,12 @@ export default function AdminCommandCenterPage() {
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         {([
-          ["queue", t("Moderation & Proofs", "תור אימות והוכחות")],
+          ["pages", t("11-Page CMS & Control", "שליטה ועריכת כל הדפים (11)")],
+          ["queue", t("Approvals & Proofs", "אישורי אדמין והוכחות")],
           ["ecosystem", t("Ecosystem & Affiliates", "דופק מערכת ושותפים")],
           ["users", t(`Builders CRM (${users.length})`, `ניהול יוצרים (${users.length})`)],
           ["support", t(`Support & Promo (${openTicketsCount})`, `תמיכה וקמפיינים (${openTicketsCount})`)],
-          ["feed", t("Feed Management", "ניהול קיר הקהילה")],
+          ["feed", t("Feed & Content", "ניהול תוכן והפיד")],
           ["tracks", t("Tracks & Pricing", "מסלולים ותמחור")],
           ["broadcast", t("Broadcast & Audit", "באנר חי ויומן פעולות")],
         ] as const).map(([key, label]) => (
@@ -322,6 +324,10 @@ export default function AdminCommandCenterPage() {
           </button>
         ))}
       </div>
+      {activeTab === "pages" && (
+        <AdminPageControlMatrix onNotify={showMsg} />
+      )}
+
       {activeTab === "queue" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <AdminGuideDrawer onNavigateTab={(tab) => setActiveTab(tab)} onNotify={showMsg} />

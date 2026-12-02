@@ -108,6 +108,11 @@ export async function POST(req: NextRequest) {
         await audit("Updated Live Broadcast Banner", payload.broadcast?.active ? String(payload.broadcast?.text || "") : "Disabled");
         break;
       }
+      case "save_pages_cms": {
+        await dbClient.from("site_settings").upsert({ key: "platform_pages_cms", value: payload.pages, updated_at: new Date().toISOString() });
+        await audit("Updated 11-Page No-Code CMS Matrix", `${Array.isArray(payload.pages) ? payload.pages.length : 11} pages synced`);
+        break;
+      }
       default:
         return NextResponse.json({ error: "Unknown admin governance action." }, { status: 400 });
     }
