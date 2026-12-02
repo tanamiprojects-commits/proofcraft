@@ -57,13 +57,35 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "Invalid posts array" }, { status: 400 });
     }
     const admin = await verifyAdminBearer(req);
-    const cleaned = body.posts
+    let cleaned = body.posts
       .slice(0, 120)
       .map(sanitizePostRecord)
       .filter((x: Record<string, unknown> | null): x is Record<string, unknown> => x !== null);
 
     if (!admin.ok && memoryFeedStore.length > 0 && cleaned.length < memoryFeedStore.length) {
       return NextResponse.json({ ok: false, error: "Admin privileges required to delete existing posts." }, { status: 403 });
+    }
+
+    if (!admin.ok && supabase) {
+      const { data: cmsRow } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "platform_pages_cms")
+        .maybeSingle();
+      const pagesList = Array.isArray(cmsRow?.value) ? (cmsRow.value as Record<string, unknown>[]) : [];
+      const feedGate = pagesList.find((p) => p.route === "/feed" || p.route === "/affiliate");
+      const enforceApproval = Boolean(feedGate?.requireAdminApprovalForActions || feedGate?.status === "approval_required");
+
+      if (enforceApproval) {
+        const existingIds = new Set(memoryFeedStore.map((item) => String(item.id || "")));
+        cleaned = cleaned.map((post: Record<string, unknown>) => {
+          const isNewSubmission = !existingIds.has(String(post.id || ""));
+          if (isNewSubmission) {
+            return { ...post, status: "pending", adminVerified: false, isPinned: false };
+          }
+          return post;
+        });
+      }
     }
 
     memoryFeedStore = cleaned;
