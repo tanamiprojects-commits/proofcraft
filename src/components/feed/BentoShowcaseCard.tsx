@@ -48,7 +48,7 @@ export default function BentoShowcaseCard({
   const trustScore = calculateTrustScore(post);
   const hasSlides = Array.isArray(post.slides) && post.slides.length > 0;
   const currentSlide = hasSlides ? post.slides[slideIdx % post.slides.length] : null;
-  const previewImgCheck = post.imageUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.imageUrl)?.imageUrl || "" : "");
+  const rawImgCheck = post.imageUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.imageUrl)?.imageUrl || "" : ""); const previewImgCheck = imgBroken ? "" : rawImgCheck;
   const targetMediaUrl = post.videoUrl || (!previewImgCheck ? post.liveUrl : "");
   const video = resolveVideoEmbed(targetMediaUrl, hovered);
   const voiceUrl = post.audioTrackUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.voiceDataUrl)?.voiceDataUrl || "" : "");
@@ -99,7 +99,7 @@ export default function BentoShowcaseCard({
     onTrackShare(post.id);
     playStudioSound("whoosh");
     const shareText = `${post.projectTitle}\n${post.summary}\n${post.liveUrl}`;
-    const waUrl = "https://wa.me" + encodeURIComponent(shareText);
+    const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(shareText);
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(shareText).catch(() => {});
       setCopiedMsg(true);
