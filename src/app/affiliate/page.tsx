@@ -33,6 +33,7 @@ import SocialSharePreviewCard from "@/components/affiliate/SocialSharePreviewCar
 import StarterStorefrontPack from "@/components/affiliate/StarterStorefrontPack";
 import BusinessExitAndTrafficOS from "@/components/affiliate/BusinessExitAndTrafficOS";
 import Affiliate360GrowthGuide from "@/components/affiliate/Affiliate360GrowthGuide";
+import StandaloneProductGrowthKit from "@/components/StandaloneProductGrowthKit";
 
 const NETWORK_THEME: Record<string, { accent: string; glow: string; badgeHe: string; badgeEn: string }> = {
   aliexpress: { accent: "#fcc419", glow: "rgba(252, 196, 25, 0.2)", badgeHe: "אישור מיידי · מומלץ למתחילים", badgeEn: "Instant Approval · Beginner Friendly" },
@@ -556,6 +557,10 @@ export default function AffiliateIncomeHubPage() {
           </div>
         </div>
       )}
+
+      <div style={{ marginTop: 22 }}>
+        <StandaloneProductGrowthKit />
+      </div>
 
       <Link360Drawer link={active360Link} network={networks.find((n) => n.slug === active360Link?.network_slug)} clicks={clicks} boostCredits={boostCredits} onClose={() => setActive360Link(null)} onUpdated={() => reloadHub(userId)} onNotify={notify} />
       <CustomNetworkModal isOpen={customNetOpen} onClose={() => setCustomNetOpen(false)} userId={userId} onCreated={() => reloadHub(userId)} onNotify={notify} />
