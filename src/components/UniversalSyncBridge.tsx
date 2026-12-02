@@ -2,8 +2,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RefreshCw, CheckCircle2, Home, Briefcase, Link2, Users, Flame, Shield, Smartphone } from "lucide-react";
-import GlobalQuickJump from "@/components/GlobalQuickJump";
+import { RefreshCw, CheckCircle2, Home, Briefcase, Link2, Users, Flame, Shield } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 interface Props {
   isHe: boolean;
@@ -13,6 +13,30 @@ interface Props {
 export default function UniversalSyncBridge({ isHe, isAdmin = false }: Props) {
   const pathname = usePathname() || "/";
   const [syncedFlash, setSyncedFlash] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  const performCloudSync = async () => {
+    setSyncing(true);
+    try {
+      const [{ data: cmsRow }, { data: feedRows }] = await Promise.all([
+        supabase.from("site_settings").select("value").eq("key", "platform_pages_cms").maybeSingle(),
+        supabase.from("feed_posts").select("*").order("is_pinned", { ascending: false }).order("created_at", { ascending: false }).limit(60),
+      ]);
+      if (cmsRow?.value && Array.isArray(cmsRow.value)) {
+        try { localStorage.setItem("proofcraft_admin_page_cms_v1", JSON.stringify(cmsRow.value)); } catch {}
+      }
+      if (Array.isArray(feedRows) && feedRows.length > 0) {
+        try { localStorage.setItem("proofcraft_cloud_feed_cache_v1", JSON.stringify(feedRows)); } catch {}
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("proofcraft:sync-now"));
+      }
+      setSyncedFlash(true);
+      setTimeout(() => setSyncedFlash(false), 2600);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   useEffect(() => {
     const onSync = () => {
@@ -25,19 +49,13 @@ export default function UniversalSyncBridge({ isHe, isAdmin = false }: Props) {
 
   if (pathname === "/" || pathname === "/auth") return null;
 
-  const triggerSync = () => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("proofcraft:sync-now"));
-    }
-  };
-
   const navPills = [
-    { href: "/", label: isHe ? "\u05E8\u05D0\u05E9\u05D9" : "Home", icon: Home },
-    { href: "/workspace", label: isHe ? "\u05E1\u05D8\u05D5\u05D3\u05D9\u05D5" : "Studio", icon: Briefcase },
-    { href: "/affiliate", label: isHe ? "\u05E9\u05D5\u05EA\u05E4\u05D9\u05DD" : "Affiliate Hub", icon: Link2 },
-    { href: "/creators", label: isHe ? "\u05D9\u05D5\u05E6\u05E8\u05D9\u05DD" : "Creators", icon: Users },
-    { href: "/feed", label: isHe ? "\u05E4\u05D9\u05D3" : "Feed", icon: Flame },
-    ...(isAdmin ? [{ href: "/admin", label: isHe ? "\u05E0\u05D9\u05D4\u05D5\u05DC" : "Admin", icon: Shield }] : []),
+    { href: "/", label: isHe ? "ראשי" : "Home", icon: Home },
+    { href: "/workspace", label: isHe ? "סטודיו" : "Studio", icon: Briefcase },
+    { href: "/affiliate", label: isHe ? "שותפים" : "Affiliate Hub", icon: Link2 },
+    { href: "/creators", label: isHe ? "יוצרים" : "Creators", icon: Users },
+    { href: "/feed", label: isHe ? "פיד" : "Feed", icon: Flame },
+    ...(isAdmin ? [{ href: "/admin", label: isHe ? "ניהול" : "Admin", icon: Shield }] : []),
   ];
 
   return (
@@ -52,8 +70,8 @@ export default function UniversalSyncBridge({ isHe, isAdmin = false }: Props) {
         padding: "8px 12px",
         marginBottom: 14,
         borderRadius: 12,
-        background: "rgba(15,23,42,0.72)",
-        border: "1px solid rgba(148,163,184,0.16)",
+        background: "#131a26",
+        border: "1px solid rgba(151, 117, 250, 0.25)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -73,9 +91,9 @@ export default function UniversalSyncBridge({ isHe, isAdmin = false }: Props) {
                 fontSize: 11.5,
                 fontWeight: active ? 800 : 600,
                 textDecoration: "none",
-                background: active ? "rgba(56,189,248,0.18)" : "rgba(30,41,59,0.5)",
-                color: active ? "#38bdf8" : "#cbd5e1",
-                border: active ? "1px solid rgba(56,189,248,0.4)" : "1px solid transparent",
+                background: active ? "rgba(151, 117, 250, 0.18)" : "#0b0f17",
+                color: active ? "#9775fa" : "#cbd5e1",
+                border: active ? "1px solid rgba(151, 117, 250, 0.45)" : "1px solid transparent",
               }}
             >
               <Icon size={12} />
@@ -87,21 +105,24 @@ export default function UniversalSyncBridge({ isHe, isAdmin = false }: Props) {
 
       <button
         type="button"
-        onClick={triggerSync}
+        disabled={syncing}
+        onClick={performCloudSync}
         className="btn-ghost"
         style={{
           height: 30,
           padding: "0 10px",
           fontSize: 11.5,
-          color: syncedFlash ? "#34d399" : "#94a3b8",
-          borderColor: syncedFlash ? "rgba(52,211,153,0.45)" : undefined,
+          color: syncedFlash ? "#51cf66" : "#94a3b8",
+          borderColor: syncedFlash ? "rgba(81, 207, 102, 0.45)" : undefined,
         }}
       >
-        {syncedFlash ? <CheckCircle2 size={13} color="#34d399" /> : <RefreshCw size={12} />}
+        {syncedFlash ? <CheckCircle2 size={13} color="#51cf66" /> : <RefreshCw size={12} />}
         <span>
-          {syncedFlash
-            ? (isHe ? "\u05E1\u05D5\u05E0\u05DB\u05E8\u05DF \u05DC\u05E2\u05E0\u05DF" : "Cloud Synced")
-            : (isHe ? "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05DE\u05D4\u05D9\u05E8" : "Quick Sync")}
+          {syncing
+            ? (isHe ? "מסנכרן..." : "Syncing...")
+            : syncedFlash
+            ? (isHe ? "סונכרן לענן" : "Cloud Synced")
+            : (isHe ? "סנכרון מהיר" : "Quick Sync")}
         </span>
       </button>
     </div>

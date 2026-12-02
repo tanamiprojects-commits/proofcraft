@@ -15,6 +15,7 @@ import { detectNaturalVisitorLang, setStoredStudioLang } from "@/lib/i18n-engine
 import GlobalModal from "./GlobalModal";
 import PocketFieldStudio from "./PocketFieldStudio";
 import UniversalSyncBridge from "@/components/UniversalSyncBridge";
+import PageCmsRuntimeBanner from "@/components/PageCmsRuntimeBanner";
 import UserSupportInboxCard from "@/components/UserSupportInboxCard";
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "guy@proofcraft.app";
@@ -249,7 +250,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {vipBadge && <div style={{ background: "linear-gradient(90deg, rgba(251,191,36,0.18), rgba(52,211,153,0.16))", borderBottom: "1px solid rgba(251,191,36,0.35)", padding: "6px 16px", textAlign: "center", fontSize: 12, fontWeight: 800, color: "#fef3c7" }}><Crown size={13} style={{ display: "inline", marginInlineEnd: 6, color: "#fbbf24" }} />{isHe ? `גישת VIP / שגריר פעילה (v${vipBadge.grantedLevel}.0 מלא בחינם) · ${vipBadge.label}` : `VIP Ambassador Pass Active (Full v${vipBadge.grantedLevel}.0 Free Access) · ${vipBadge.label}`}</div>}
-      <main className="obsidian-container" style={{ flex: 1, width: "100%" }}><UniversalSyncBridge isHe={isHe} isAdmin={isAdmin} />{children}</main>
+      <main className="obsidian-container" style={{ flex: 1, width: "100%" }}><UniversalSyncBridge isHe={isHe} isAdmin={isAdmin} /><PageCmsRuntimeBanner isHe={isHe} isAdmin={isAdmin}>{children}</PageCmsRuntimeBanner></main>
 
       <footer style={{ borderTop: "1px solid rgba(255,255,255,0.08)", padding: "24px 20px 96px", background: "#07080b", fontSize: 12, color: "#94a3b8" }}>
         <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
