@@ -20,14 +20,13 @@ interface Props {
 }
 
 export default function AffiliateCreatorWorkspace(props: Props) {
-  const { isHe, userEmail, networks, accounts, links, clicks, publishedIds, originUrl, onJumpStage, onNewLinkForNet, onCopy, onPublishFeed, onOpen360, onOpenGuide } = props;
+  const { isHe, userEmail, accounts, links, clicks, publishedIds, originUrl, onJumpStage, onCopy, onPublishFeed, onOpen360, onOpenGuide } = props;
   const [dailyClicks, setDailyClicks] = useState(25);
   const [avgOrder, setAvgOrder] = useState(140);
-  const [simOpen, setSimOpen] = useState(false);
-  const [payoutOpen, setPayoutOpen] = useState(false);
-  const [nichesOpen, setNichesOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"links" | "niches" | "calc" | "payout">("links");
   const [demoMode, setDemoMode] = useState(false);
   const [postLinkId, setPostLinkId] = useState<string | null>(null);
+  const [sharedDone, setSharedDone] = useState(false);
 
   const verifiedAccounts = accounts.filter((a) => a.is_verified);
   const demoLink = {
@@ -40,37 +39,50 @@ export default function AffiliateCreatorWorkspace(props: Props) {
   } as unknown as AffLink;
 
   const displayLinks = links.length > 0 ? links : demoMode ? [demoLink] : [];
-  const totalClicks = clicks.length + (demoMode && links.length === 0 ? 42 : 0);
+  const totalClicks = clicks.length + links.reduce((s, l) => s + Number(l.click_count || 0), 0);
   const pubCount = Object.values(publishedIds).filter(Boolean).length;
+  const stage4Done = sharedDone || pubCount > 0 || totalClicks > 0;
 
-  const stepsDone = [verifiedAccounts.length > 0, links.length > 0, pubCount > 0, totalClicks > 0].filter(Boolean).length;
+  const stepsDone = [verifiedAccounts.length > 0, links.length > 0, pubCount > 0, stage4Done].filter(Boolean).length;
   const progressPct = stepsDone * 25;
-
   const nextAction =
     verifiedAccounts.length === 0
-      ? { title: isHe ? "צעד 1/4: חבר רשת שותפים חינמית (מומלץ: AliExpress)" : "Step 1/4: Connect your first free network", cta: isHe ? "חבר רשת ←" : "Connect →", run: () => onJumpStage(1) }
+      ? { title: isHe ? "שלב 1/4: בחר וחבר רשת שותפים חינמית (מומלץ: AliExpress)" : "Step 1/4: Connect your first free network", cta: isHe ? "בחר רשת ←" : "Connect →", run: () => onJumpStage(1) }
       : links.length === 0
-      ? { title: isHe ? "צעד 2/4: הדבק קישור מוצר ראשון וצור קישור חכם" : "Step 2/4: Create your first smart link", cta: isHe ? "+ צור קישור" : "+ Create Link", run: () => onJumpStage(3) }
+      ? { title: isHe ? "שלב 2/4: הדבק קישור מוצר ראשון וצור קישור חכם" : "Step 2/4: Create your first smart link", cta: isHe ? "+ צור קישור" : "+ Create Link", run: () => onJumpStage(3) }
       : pubCount === 0
-      ? { title: isHe ? "צעד 3/4: פרסם קישור לפיד הדילים לחשיפה חינם" : "Step 3/4: Publish a deal to the feed", cta: isHe ? "פרסם לפיד" : "Publish", run: () => onPublishFeed(links[0]) }
-      : { title: isHe ? "צעד 4/4: שלח פוסט מוכן ישירות לוואטסאפ או לפייסבוק" : "Step 4/4: Share a ready post via WhatsApp", cta: isHe ? "מחולל פוסטים" : "Post Writer", run: () => setPostLinkId(links[0].id) };
+      ? { title: isHe ? "שלב 3/4: פרסם קישור לפיד הדילים לחשיפה חינם" : "Step 3/4: Publish a deal to the feed", cta: isHe ? "פרסם לפיד" : "Publish to Feed", run: () => { setSharedDone(true); onPublishFeed(links[0]); } }
+      : !stage4Done
+      ? { title: isHe ? "שלב 4/4: שלח פוסט מוכן ישירות לוואטסאפ או לפייסבוק" : "Step 4/4: Share a ready post via WhatsApp", cta: isHe ? "מחולל פוסטים" : "Post Writer", run: () => { setPostLinkId(links[0].id); setSharedDone(true); } }
+      : { title: isHe ? "הושלם 100% — החנות והקישורים שלך מוכנים לקבלת תנועה!" : "100% Complete — Ready for Live Traffic!", cta: isHe ? "+ הוסף קישור נוסף" : "+ Add Another Link", run: () => onJumpStage(3) };
 
   const estMonthly = Math.round(dailyClicks * 30 * 0.035 * avgOrder * 0.08);
-
   const winningNiches = [
     { name: isHe ? "גאדג'טים לבית חכם" : "Smart Home Gadgets", tip: isHe ? "עמלה 7%–9%, קנייה אימפולסיבית גבוהה" : "7-9% commission, high impulse buy", q: "smart+home+gadgets" },
     { name: isHe ? "אביזרים חכמים לרכב" : "Car Accessories", tip: isHe ? "ביקוש קבוע בישראל, החזרות נמוכות" : "Steady demand, low returns", q: "car+accessories+gadget" },
     { name: isHe ? "פתרונות ארגון ואחסון" : "Home Organization", tip: isHe ? "מצטלם מעולה לרילס וטיקטוק" : "Great for Reels & TikTok videos", q: "kitchen+storage+organizer" },
     { name: isHe ? "אביזרים לכלבים וחתולים" : "Pet Accessories", tip: isHe ? "קהל נאמן שקונה שוב ושוב" : "Loyal repeat buyers", q: "pet+dog+cat+accessories" },
-    { name: isHe ? "כלי עבודה וציוד DIY" : "DIY & Smart Tools", tip: isHe ? "סל קנייה גבוה (150–400 ₪)" : "High average order value", q: "cordless+mini+tools" },
+    { name: isHe ? "כלי עבודה וציוד ביתי" : "DIY & Smart Tools", tip: isHe ? "סל קנייה גבוה (150–400 ₪)" : "High average order value", q: "cordless+mini+tools" },
   ];
 
+  const handleCopyAction = (txt: string) => {
+    setSharedDone(true);
+    onCopy(txt);
+  };
+
+  const handleWhatsAppShare = (waText: string) => {
+    setSharedDone(true);
+    onCopy(waText);
+    const url = "https://wa.me" + encodeURIComponent(waText);
+    if (typeof window !== "undefined") window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const exportCsv = () => {
-    const rows = [["Title", "Network", "SmartLink", "Clicks", "Published"]];
+    const rows = [[isHe ? "כותרת" : "Title", isHe ? "רשת" : "Network", isHe ? "קישור חכם" : "SmartLink", isHe ? "קליקים" : "Clicks", isHe ? "בפיד" : "Published"]];
     displayLinks.forEach((lk) => {
       const title = (lk.product_title || lk.slug).replace(/,/g, " ");
-      const cnt = lk.id === "demo-sample-1" ? 42 : clicks.filter((c) => c.link_id === lk.id).length;
-      rows.push([title, lk.network_slug, `${originUrl}/go/${lk.slug}`, String(cnt), publishedIds[lk.id] ? "Yes" : "No"]);
+      const cnt = lk.id === "demo-sample-1" ? 42 : Number(lk.click_count || 0) + clicks.filter((c) => c.link_id === lk.id).length;
+      rows.push([title, lk.network_slug, `${originUrl}/go/${lk.slug}`, String(cnt), publishedIds[lk.id] ? (isHe ? "כן" : "Yes") : (isHe ? "לא" : "No")]);
     });
     const csv = "\uFEFF" + rows.map((r) => r.join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -80,33 +92,33 @@ export default function AffiliateCreatorWorkspace(props: Props) {
     a.click();
   };
   return (
-    <section style={{ marginBottom: 22 }}>
+    <section style={{ marginBottom: 20 }}>
       <div style={{ background: "linear-gradient(145deg, rgba(36,129,204,0.16) 0%, rgba(19,26,38,0.98) 60%)", border: "1px solid rgba(56,189,248,0.35)", borderRadius: 22, padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
           <div>
             <span style={{ fontSize: 11, fontWeight: 800, color: "#7dd3fc", background: "rgba(56,189,248,0.14)", padding: "4px 10px", borderRadius: 999 }}>
-              {isHe ? "המשרד האישי שלי · מערכת מלאה למתחילים ולמקצוענים" : "MY CREATOR WORKSPACE"}
+              {isHe ? "המשרד האישי שלי · מרכז שליטה אחיד" : "MY CREATOR WORKSPACE · UNIFIED HUB"}
             </span>
             <h2 style={{ fontSize: 20, fontWeight: 900, color: "#f8fafc", margin: "6px 0 2px" }}>
-              {isHe ? "מרכז השליטה, הרשתות וחנות הדילים שלך" : "Your Networks, Links & Deal Storefront"}
+              {isHe ? "הרשתות, הקישורים וחנות הדילים שלך" : "Your Networks, Links & Deal Storefront"}
             </h2>
             <p style={{ fontSize: 12.5, color: "#cbd5e1", margin: 0 }}>
-              {userEmail ? `${isHe ? "מחובר כ-" : "Signed in as "}${userEmail}` : (isHe ? "אין צורך בניסיון קודם — בחר כלי למטה או עקוב אחר מד ההתקדמות." : "No prior experience needed — follow the guided steps below.")}
+              {userEmail ? `${isHe ? "מחובר כ-" : "Signed in as "}${userEmail}` : (isHe ? "אין צורך בניסיון קודם — עקוב אחר מד ההתקדמות למטה." : "No prior experience needed — follow the progress bar below.")}
             </p>
           </div>
           <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-            <button type="button" onClick={onOpenGuide} style={{ background: "rgba(252,196,25,0.16)", border: "1px solid rgba(252,196,25,0.45)", color: "#fde047", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "מדריך למתחילים" : "Guide"}</button>
-            <button type="button" onClick={() => setNichesOpen(!nichesOpen)} style={{ background: "rgba(56,189,248,0.16)", border: "1px solid rgba(56,189,248,0.45)", color: "#7dd3fc", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "נישות רווחיות" : "Winning Niches"}</button>
-            <button type="button" onClick={() => setSimOpen(!simOpen)} style={{ background: "rgba(151,117,250,0.18)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "מחשבון רווחים" : "Earnings Calc"}</button>
-            <button type="button" onClick={() => setPayoutOpen(!payoutOpen)} style={{ background: "rgba(81,207,102,0.15)", border: "1px solid rgba(81,207,102,0.4)", color: "#86efac", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "איך מושכים כסף?" : "How Payouts Work"}</button>
-            {displayLinks.length > 0 && <button type="button" onClick={exportCsv} style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.2)", color: "#f8fafc", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>CSV</button>}
+            <button type="button" onClick={onOpenGuide} style={{ background: "rgba(252,196,25,0.16)", border: "1px solid rgba(252,196,25,0.45)", color: "#fde047", padding: "7px 12px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "מדריך מלא" : "Full Guide"}</button>
+            <button type="button" onClick={() => setActiveTab(activeTab === "niches" ? "links" : "niches")} style={{ background: activeTab === "niches" ? "#0284c7" : "rgba(56,189,248,0.16)", border: "1px solid rgba(56,189,248,0.45)", color: "#fff", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "נישות רווחיות" : "Winning Niches"}</button>
+            <button type="button" onClick={() => setActiveTab(activeTab === "calc" ? "links" : "calc")} style={{ background: activeTab === "calc" ? "#7c3aed" : "rgba(151,117,250,0.18)", border: "1px solid rgba(151,117,250,0.45)", color: "#fff", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "מחשבון רווחים" : "Earnings Calc"}</button>
+            <button type="button" onClick={() => setActiveTab(activeTab === "payout" ? "links" : "payout")} style={{ background: activeTab === "payout" ? "#15803d" : "rgba(81,207,102,0.15)", border: "1px solid rgba(81,207,102,0.4)", color: "#fff", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "משיכת כספים" : "How Payouts Work"}</button>
+            {displayLinks.length > 0 && <button type="button" onClick={exportCsv} style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.2)", color: "#f8fafc", padding: "7px 11px", borderRadius: 11, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{isHe ? "ייצוא קובץ" : "Export CSV"}</button>}
             <button type="button" onClick={() => onJumpStage(3)} style={{ background: "#16a34a", border: "none", color: "#fff", padding: "7px 14px", borderRadius: 11, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "+ הוסף קישור" : "+ Add Link"}</button>
           </div>
         </div>
 
         <div style={{ background: "#0b0f17", border: "1px solid rgba(81,207,102,0.35)", borderRadius: 16, padding: 14, marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: "#f8fafc" }}>{nextAction.title}</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: progressPct === 100 ? "#51cf66" : "#f8fafc" }}>{nextAction.title}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ fontSize: 12, fontWeight: 900, color: "#51cf66" }}>{progressPct}% {isHe ? "הושלם" : "Complete"}</span>
               <button type="button" onClick={nextAction.run} style={{ background: "#51cf66", color: "#0b0f17", border: "none", padding: "6px 12px", borderRadius: 9, fontSize: 12, fontWeight: 900, cursor: "pointer" }}>{nextAction.cta}</button>
@@ -116,10 +128,9 @@ export default function AffiliateCreatorWorkspace(props: Props) {
             <div style={{ width: `${progressPct}%`, height: "100%", background: "linear-gradient(90deg, #38bdf8, #51cf66)", transition: "width 0.3s ease" }} />
           </div>
         </div>
-
-        {nichesOpen && (
+        {activeTab === "niches" && (
           <div style={{ background: "#131a26", border: "1px solid rgba(56,189,248,0.45)", borderRadius: 16, padding: 16, marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 900, color: "#7dd3fc", marginBottom: 10 }}>{isHe ? "5 נישות מומלצות למתחילים — לחץ לחיפוש מוצרים נמכרים ב-AliExpress" : "5 Winning Niches for Beginners"}</div>
+            <div style={{ fontSize: 14, fontWeight: 900, color: "#7dd3fc", marginBottom: 10 }}>{isHe ? "5 נישות מומלצות למתחילים — לחץ לחיפוש מוצרים נמכרים" : "5 Winning Niches for Beginners"}</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
               {winningNiches.map((n) => (
                 <div key={n.q} style={{ background: "#0b0f17", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 11 }}>
@@ -132,21 +143,21 @@ export default function AffiliateCreatorWorkspace(props: Props) {
           </div>
         )}
 
-        {payoutOpen && (
+        {activeTab === "payout" && (
           <div style={{ background: "#131a26", border: "1px solid rgba(81,207,102,0.45)", borderRadius: 16, padding: 16, marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 900, color: "#86efac", marginBottom: 8 }}>{isHe ? "איך העמלות נכנסות לחשבון הבנק שלך בישראל? (3 שלבים פשוטים)" : "How Commissions Reach Your Bank Account"}</div>
+            <div style={{ fontSize: 14, fontWeight: 900, color: "#86efac", marginBottom: 8 }}>{isHe ? "איך העמלות נכנסות לחשבון הבנק שלך בישראל?" : "How Commissions Reach Your Bank Account"}</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10, fontSize: 12, color: "#cbd5e1" }}>
-              <div style={{ background: "#0b0f17", padding: 10, borderRadius: 10 }}><strong style={{ color: "#f8fafc" }}>1. {isHe ? "צבירת עמלה מאושרת:" : "Approved Commission:"}</strong> {isHe ? "כאשר לקוח רוכש דרך הקישור שלך ומאשר קבלת מוצר, העמלה עוברת ליתרה המאושרת ברשת (AliExpress / Amazon)." : "Once a buyer confirms delivery, commission is approved in the network."}</div>
-              <div style={{ background: "#0b0f17", padding: 10, borderRadius: 10 }}><strong style={{ color: "#f8fafc" }}>2. {isHe ? "הגדרת אמצעי משיכה:" : "Payout Method:"}</strong> {isHe ? "בלוח הבקרה של AliExpress Portals מזינים פרטי חשבון בנק ישראלי (IBAN) או חשבון Payoneer." : "Add your bank IBAN or Payoneer in the network portal."}</div>
-              <div style={{ background: "#0b0f17", padding: 10, borderRadius: 10 }}><strong style={{ color: "#f8fafc" }}>3. {isHe ? "משיכה חודשית:" : "Monthly Withdrawal:"}</strong> {isHe ? "החל מצבירה של $15 בלבד לוחצים Withdraw והכסף מועבר ישירות לחשבון." : "Withdraw starting from $15 directly to your account."}</div>
+              <div style={{ background: "#0b0f17", padding: 10, borderRadius: 10 }}><strong style={{ color: "#f8fafc" }}>1. {isHe ? "צבירת עמלה מאושרת:" : "Approved Commission:"}</strong> {isHe ? "כאשר לקוח רוכש דרך הקישור שלך ומאשר קבלת מוצר, העמלה עוברת ליתרה המאושרת ברשת." : "Once a buyer confirms delivery, commission is approved in the network."}</div>
+              <div style={{ background: "#0b0f17", padding: 10, borderRadius: 10 }}><strong style={{ color: "#f8fafc" }}>2. {isHe ? "הגדרת אמצעי משיכה:" : "Payout Method:"}</strong> {isHe ? "בלוח הבקרה של הרשת מזינים פרטי חשבון בנק ישראלי (IBAN) או חשבון Payoneer." : "Add your bank IBAN or Payoneer in the network portal."}</div>
+              <div style={{ background: "#0b0f17", padding: 10, borderRadius: 10 }}><strong style={{ color: "#f8fafc" }}>3. {isHe ? "משיכה חודשית:" : "Monthly Withdrawal:"}</strong> {isHe ? "החל מצבירה של $15 בלבד לוחצים על משיכה והכסף מועבר ישירות לחשבון." : "Withdraw starting from $15 directly to your account."}</div>
             </div>
           </div>
         )}
 
-        {simOpen && (
+        {activeTab === "calc" && (
           <div style={{ background: "#131a26", border: "1px solid rgba(151,117,250,0.45)", borderRadius: 16, padding: 16, marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 14, color: "#e9d5ff" }}>{isHe ? "סימולטור הכנסות צפוי מקישורים שיתופיים" : "Affiliate Earnings Simulator"}</strong>
+              <strong style={{ fontSize: 14, color: "#e9d5ff" }}>{isHe ? "סימולטור הכנסות צפוי לקישורים שיתופיים" : "Affiliate Earnings Simulator"}</strong>
               <span style={{ fontSize: 16, fontWeight: 900, color: "#51cf66" }}>~{estMonthly.toLocaleString()} ₪ / {isHe ? "חודש" : "mo"}</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, fontSize: 12, color: "#cbd5e1" }}>
@@ -167,14 +178,13 @@ export default function AffiliateCreatorWorkspace(props: Props) {
             <div style={{ display: "grid", gap: 10 }}>
               {displayLinks.slice(0, 8).map((lk) => {
                 const isSample = lk.id === "demo-sample-1";
-                const cnt = isSample ? 42 : clicks.filter((c) => c.link_id === lk.id).length;
+                const cnt = isSample ? 42 : Number(lk.click_count || 0) + clicks.filter((c) => c.link_id === lk.id).length;
                 const isPub = isSample ? true : Boolean(publishedIds[lk.id]);
                 const smartUrl = `${originUrl}/go/${lk.slug}`;
                 const title = lk.product_title || (lk as unknown as Record<string, string>).title || lk.slug;
                 const isPostOpen = postLinkId === lk.id;
                 const waText = isHe ? `🔥 דיל שווה שמצאתי עכשיו: ${title}\nבמחיר משתלם במיוחד! לצפייה והזמנה מהירה:\n${smartUrl}` : `🔥 Hot deal found: ${title}\nCheck it out here:\n${smartUrl}`;
                 const fbText = isHe ? `הרבה שאלו איפה מוצאים ${title} במחיר הוגן — בדקתי וריכזתי לכם קישור ישיר להזמנה בטוחה 👇\n${smartUrl}` : `Looking for ${title}? Here is the direct verified deal link 👇\n${smartUrl}`;
-                const waDirectUrl = `https://whatsapp.com{encodeURIComponent(waText)}`;
                 return (
                   <div key={lk.id} style={{ background: "#0b0f17", border: isSample ? "1px dashed rgba(56,189,248,0.45)" : "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: 12 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
@@ -184,14 +194,14 @@ export default function AffiliateCreatorWorkspace(props: Props) {
                           <span style={{ fontSize: 11, background: "rgba(56,189,248,0.14)", color: "#7dd3fc", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>{cnt} {isHe ? "הקלקות" : "clicks"}</span>
                           {isPub && <span style={{ fontSize: 11, background: "rgba(81,207,102,0.16)", color: "#51cf66", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>{isSample ? (isHe ? "הדגמה פעילה" : "Demo Mode") : (isHe ? "בפיד" : "In Feed")}</span>}
                         </div>
-                        <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 3 }}>{smartUrl}</div>
+                        <div dir="ltr" style={{ fontSize: 11, color: "#94a3b8", marginTop: 3, textAlign: isHe ? "right" : "left" }}>{smartUrl}</div>
                       </div>
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                         <button type="button" onClick={() => setPostLinkId(isPostOpen ? null : lk.id)} style={{ background: "rgba(56,189,248,0.18)", border: "1px solid rgba(56,189,248,0.45)", color: "#7dd3fc", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>{isHe ? "כתוב פוסט" : "Write Post"}</button>
-                        <button type="button" onClick={() => onCopy(smartUrl)} style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f8fafc", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק" : "Copy"}</button>
-                        {!isSample && <a href={`/affiliate/deal/${lk.slug}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.15)", border: "1px solid rgba(252,196,25,0.4)", color: "#fde047", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700 }}>{isHe ? "דף דיל ↗" : "Deal ↗"}</a>}
-                        {!isSample && <button type="button" onClick={() => onPublishFeed(lk)} style={{ background: isPub ? "rgba(81,207,102,0.18)" : "#16a34a", border: "none", color: "#fff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>{isPub ? (isHe ? "הקפץ" : "Boost") : (isHe ? "פרסם" : "Publish")}</button>}
-                        {!isSample && <button type="button" onClick={() => onOpen360(lk)} style={{ background: "rgba(151,117,250,0.2)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>360°</button>}
+                        <button type="button" onClick={() => handleCopyAction(smartUrl)} style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f8fafc", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק" : "Copy"}</button>
+                        {!isSample && <a href={`/affiliate/deal/${lk.slug}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.15)", border: "1px solid rgba(252,196,25,0.4)", color: "#fde047", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700 }}>{isHe ? "דף דיל ↗" : "Deal Page ↗"}</a>}
+                        {!isSample && <button type="button" onClick={() => { setSharedDone(true); onPublishFeed(lk); }} style={{ background: isPub ? "rgba(81,207,102,0.18)" : "#16a34a", border: "none", color: "#fff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>{isPub ? (isHe ? "הקפץ בפיד" : "Boost") : (isHe ? "פרסם לפיד" : "Publish")}</button>}
+                        {!isSample && <button type="button" onClick={() => onOpen360(lk)} style={{ background: "rgba(151,117,250,0.2)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{isHe ? "נתונים 360°" : "360° Stats"}</button>}
                       </div>
                     </div>
                     {isPostOpen && (
@@ -200,14 +210,14 @@ export default function AffiliateCreatorWorkspace(props: Props) {
                           <div style={{ fontSize: 11, fontWeight: 800, color: "#4ade80", marginBottom: 4 }}>{isHe ? "נוסח לוואטסאפ / טלגרם" : "WhatsApp / Telegram Copy"}</div>
                           <div style={{ fontSize: 11.5, color: "#e2e8f0", whiteSpace: "pre-line", marginBottom: 8 }}>{waText}</div>
                           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                            <a href={waDirectUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#16a34a", color: "#fff", padding: "5px 10px", borderRadius: 7, fontSize: 11, fontWeight: 800 }}>{isHe ? "שלח עכשיו ב-WhatsApp ↗" : "Send WhatsApp ↗"}</a>
-                            <button type="button" onClick={() => onCopy(waText)} style={{ background: "rgba(255,255,255,0.1)", border: "none", color: "#fff", padding: "5px 10px", borderRadius: 7, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק" : "Copy"}</button>
+                            <button type="button" onClick={() => handleWhatsAppShare(waText)} style={{ background: "#16a34a", border: "none", color: "#fff", padding: "5px 10px", borderRadius: 7, fontSize: 11, fontWeight: 800, cursor: "pointer" }}>{isHe ? "שלח עכשיו בוואטסאפ ↗" : "Send WhatsApp ↗"}</button>
+                            <button type="button" onClick={() => handleCopyAction(waText)} style={{ background: "rgba(255,255,255,0.1)", border: "none", color: "#fff", padding: "5px 10px", borderRadius: 7, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק נוסח" : "Copy Text"}</button>
                           </div>
                         </div>
                         <div style={{ background: "#131a26", padding: 10, borderRadius: 10 }}>
                           <div style={{ fontSize: 11, fontWeight: 800, color: "#60a5fa", marginBottom: 4 }}>{isHe ? "נוסח לפייסבוק / אינסטגרם" : "Facebook / Instagram Copy"}</div>
                           <div style={{ fontSize: 11.5, color: "#e2e8f0", whiteSpace: "pre-line", marginBottom: 8 }}>{fbText}</div>
-                          <button type="button" onClick={() => onCopy(fbText)} style={{ background: "#2563eb", border: "none", color: "#fff", padding: "5px 10px", borderRadius: 7, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק לפייסבוק" : "Copy FB"}</button>
+                          <button type="button" onClick={() => handleCopyAction(fbText)} style={{ background: "#2563eb", border: "none", color: "#fff", padding: "5px 10px", borderRadius: 7, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק לפייסבוק" : "Copy FB"}</button>
                         </div>
                       </div>
                     )}
@@ -228,32 +238,6 @@ export default function AffiliateCreatorWorkspace(props: Props) {
               </div>
             </div>
           )}
-        </div>
-        <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
-          <div style={{ background: "#131a26", border: "1px solid rgba(252,196,25,0.35)", borderRadius: 16, padding: 14 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 900, color: "#fde047", marginBottom: 6 }}>{isHe ? "🔥 5 נישות חמות למתחילים (חיפוש מוכן)" : "🔥 5 Winning Niches for Beginners"}</div>
-            <p style={{ fontSize: 11.5, color: "#94a3b8", margin: "0 0 10px" }}>{isHe ? "לחץ על קטגוריה לפתיחת המוצרים הנמכרים ביותר, העתק קישור והדבק למעלה:" : "Click a category to open top-selling items, copy a link, and paste above:"}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {[
-                { label: isHe ? "בית חכם" : "Smart Home", q: "smart+home+gadget" },
-                { label: isHe ? "אביזרים לרכב" : "Car Gadgets", q: "car+accessories+organizer" },
-                { label: isHe ? "אחסון וסדר" : "Home Storage", q: "kitchen+storage+organizer" },
-                { label: isHe ? "בעלי חיים" : "Pet Supplies", q: "pet+dog+cat+toy" },
-                { label: isHe ? "תאורת לד" : "LED Lighting", q: "led+strip+desk+lamp" },
-              ].map((n) => (
-                <a key={n.q} href={"https://www.https://aliexpress.com" + n.q} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.12)", border: "1px solid rgba(252,196,25,0.35)", color: "#fef08a", padding: "5px 10px", borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>{n.label} ↗</a>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ background: "#131a26", border: "1px solid rgba(81,207,102,0.35)", borderRadius: 16, padding: 14 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 900, color: "#51cf66", marginBottom: 6 }}>{isHe ? "💳 איך מושכים את הרווחים לחשבון הבנק?" : "💳 How Do You Withdraw Earnings?"}</div>
-            <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 11.5, color: "#cbd5e1", lineHeight: 1.65 }}>
-              <li>{isHe ? "כל רכישה דרך הקישור נרשמת אוטומטית בחשבון הרשת שלך (AliExpress / Amazon)." : "Every purchase via your link is credited automatically in your network account."}</li>
-              <li>{isHe ? "בהגדרות התשלום ברשת מזינים פרטי העברה בנקאית (IBAN) או חשבון Payoneer." : "Add your bank IBAN or Payoneer details in the network payout settings."}</li>
-              <li>{isHe ? "מרגע שמגיעים לסף המינימום (כ-–), הכסף מועבר ישירות לחשבונך מדי חודש." : "Once you hit the ~– threshold, funds transfer monthly to your account."}</li>
-            </ul>
-          </div>
         </div>
       </div>
     </section>
