@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Sparkles, Loader2, Store } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { generateSmartSlug } from "@/lib/affiliate-store";
+import { buildMultiChannelAdCopy, generateSmartSlug } from "@/lib/affiliate-store";
 
 export default function StarterStorefrontPack({
   userId,
@@ -24,6 +24,16 @@ export default function StarterStorefrontPack({
 
   const handleSeedStarterDeals = async () => {
     setCreating(true);
+    let targetNetSlug = "aliexpress";
+    try {
+      const { data: nets } = await supabase.from("aff_networks").select("slug").limit(5);
+      if (Array.isArray(nets) && nets.length > 0) {
+        const preferred = nets.find((n) => n.slug === "aliexpress") || nets[0];
+        if (preferred?.slug) targetNetSlug = preferred.slug;
+      }
+    } catch {}
+
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
     const presets = [
       {
         title: isHe ? "ערכת AI לבניית אפליקציות ואתרים (גישה חינמית)" : "AI App & Website Builder Starter Pack (Free Tier)",
@@ -48,16 +58,30 @@ export default function StarterStorefrontPack({
       },
     ];
 
-    const toInsert = presets.slice(0, 3 - linksCount).map((p) => ({
-      user_id: userId,
-      network_slug: "tanami360",
-      slug: generateSmartSlug(p.title),
-      folder_name: p.folder,
-      product_title: p.title,
-      price_display: p.price,
-      product_summary: p.summary,
-      destination_url: p.url,
-    }));
+    const toInsert = presets.slice(0, 3 - linksCount).map((p) => {
+      const slug = generateSmartSlug(p.title);
+      return {
+        user_id: userId,
+        network_slug: targetNetSlug,
+        slug,
+        folder_name: p.folder,
+        product_title: p.title,
+        price_display: p.price,
+        product_summary: p.summary,
+        destination_url: p.url,
+        saved_ad_copy: buildMultiChannelAdCopy({
+          title: p.title,
+          price: p.price,
+          benefit: p.summary,
+          smartUrl: `${origin}/go/${slug}`,
+          isAmazon: false,
+          isHe,
+        }),
+        health_status: "active",
+        is_public_deal: true,
+        moderation_status: "approved",
+      };
+    });
 
     const { error } = await supabase.from("aff_links").insert(toInsert);
     setCreating(false);
@@ -65,7 +89,7 @@ export default function StarterStorefrontPack({
       onNotify((isHe ? "שגיאה ביצירת חבילת הפתיחה: " : "Error creating starter pack: ") + error.message);
       return;
     }
-    onNotify(isHe ? "נוספו דילים מוכנים לחנות הציבורית שלך!" : "Starter deals added to your public storefront!");
+    onNotify(isHe ? "נוספו דילים מוכנים לחנות הציבורית שלך וסונכרנו לאדמין!" : "Starter deals added to your public storefront!");
     onCreated();
   };
 
@@ -75,8 +99,8 @@ export default function StarterStorefrontPack({
         <Store size={14} color="#34d399" style={{ display: "inline", marginInlineEnd: 6 }} />
         <strong>{isHe ? "חבילת התנעה מהירה לחנות שלך:" : "1-Click Storefront Starter Pack:"}</strong>{" "}
         {isHe
-          ? `מלא אוטומטית עד 3 דילים מאומתים בחנות הציבורית שלך כדי שתהיה מוכנה להצגה מיד.`
-          : `Auto-populate up to 3 verified starter deals so your public storefront looks ready immediately.`}
+          ? "מלא אוטומטית עד 3 דילים מאומתים בחנות הציבורית שלך כדי שתהיה מוכנה להצגה מיד."
+          : "Auto-populate up to 3 verified starter deals so your public storefront looks ready immediately."}
       </div>
       <button type="button" onClick={handleSeedStarterDeals} disabled={creating} className="btn-primary" style={{ width: "auto", height: 34, padding: "0 14px", fontSize: 12, background: "#34d399", color: "#0a0b0e" }}>
         {creating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
