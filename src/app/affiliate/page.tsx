@@ -33,7 +33,7 @@ import SocialSharePreviewCard from "@/components/affiliate/SocialSharePreviewCar
 import StarterStorefrontPack from "@/components/affiliate/StarterStorefrontPack";
 import BusinessExitAndTrafficOS from "@/components/affiliate/BusinessExitAndTrafficOS";
 import Affiliate360GrowthGuide from "@/components/affiliate/Affiliate360GrowthGuide";
-import StandaloneProductGrowthKit from "@/components/StandaloneProductGrowthKit";
+import AffiliateCreatorWorkspace from "@/components/affiliate/AffiliateCreatorWorkspace";
 
 const NETWORK_THEME: Record<string, { accent: string; glow: string; badgeHe: string; badgeEn: string }> = {
   aliexpress: { accent: "#fcc419", glow: "rgba(252, 196, 25, 0.2)", badgeHe: "אישור מיידי · מומלץ למתחילים", badgeEn: "Instant Approval · Beginner Friendly" },
@@ -330,7 +330,23 @@ export default function AffiliateIncomeHubPage() {
         </button>
       </div>
       {uniOpen && <div ref={uniRef} style={{ marginBottom: 20, scrollMarginTop: 84 }}><AffiliateUniversityOS isHe={isHe} onJumpStage={(st) => { setUniOpen(false); goToStage(st); }} /></div>}
-      {activeStage === 1 && (
+              <AffiliateCreatorWorkspace
+          isHe={isHe}
+          userEmail={userEmail}
+          networks={networks}
+          accounts={accounts}
+          links={links}
+          clicks={clicks}
+          publishedIds={publishedIds}
+          originUrl={typeof window !== "undefined" ? window.location.origin : "https://tanami360.com"}
+          onJumpStage={(st) => goToStage(st)}
+          onNewLinkForNet={(slug) => { setNewNetSlug(slug); goToStage(3); }}
+          onCopy={(txt) => { if (typeof navigator !== "undefined" && navigator.clipboard) { navigator.clipboard.writeText(txt); notify(isHe ? "הקישור הועתק!" : "Link copied!"); } }}
+          onPublishFeed={(lk) => { if (typeof handlePublishToFeed === "function") handlePublishToFeed(lk); else goToStage(4); }}
+          onOpen360={(lk) => setActive360Link(lk)}
+          onOpenGuide={() => { setUniOpen(true); setTimeout(() => uniRef.current?.scrollIntoView({ behavior: "smooth" }), 80); }}
+        />
+        {activeStage === 1 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="aff-card" style={{ padding: 16, border: "1px solid rgba(36, 129, 204, 0.35)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <strong style={{ fontSize: 13.5, color: "#60a5fa" }}>{t("Step 1 — Pick Your Starting Platform:", "שלב 1 — בחר פלטפורמה להתחלה (או הוסף פלטפורמה משלך):")}</strong>
@@ -558,9 +574,7 @@ export default function AffiliateIncomeHubPage() {
         </div>
       )}
 
-      <div style={{ marginTop: 22 }}>
-        <StandaloneProductGrowthKit />
-      </div>
+      
 
       <Link360Drawer link={active360Link} network={networks.find((n) => n.slug === active360Link?.network_slug)} clicks={clicks} boostCredits={boostCredits} onClose={() => setActive360Link(null)} onUpdated={() => reloadHub(userId)} onNotify={notify} />
       <CustomNetworkModal isOpen={customNetOpen} onClose={() => setCustomNetOpen(false)} userId={userId} onCreated={() => reloadHub(userId)} onNotify={notify} />
