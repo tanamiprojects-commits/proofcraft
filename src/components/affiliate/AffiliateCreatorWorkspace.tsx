@@ -57,7 +57,7 @@ export default function AffiliateCreatorWorkspace(props: Props) {
                     <strong style={{ fontSize: 14, color: "#f8fafc" }}>{net ? (isHe ? net.name_he : net.name_en) : acc.network_slug}</strong>
                     <span style={{ fontSize: 10.5, fontWeight: 800, background: "rgba(81,207,102,0.16)", color: "#51cf66", padding: "2px 8px", borderRadius: 999 }}>{isHe ? "מחובר" : "Active"}</span>
                   </div>
-                  <div style={{ fontSize: 11.5, color: "#94a3b8", marginTop: 4, fontFamily: "monospace" }}>ID: {acc.affiliate_tag}</div>
+                  <div style={{ fontSize: 11.5, color: "#94a3b8", marginTop: 4, fontFamily: "monospace" }}>ID: {((acc as unknown as Record<string, string>).affiliate_tag || (acc as unknown as Record<string, string>).tag || (acc as unknown as Record<string, string>).tracking_id || acc.network_slug)}</div>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <a href={net?.signup_url || "#"} target="_blank" rel="noopener noreferrer" style={{ flex: 1, textAlign: "center", textDecoration: "none", background: "rgba(56,189,248,0.15)", border: "1px solid rgba(56,189,248,0.4)", color: "#7dd3fc", padding: "7px 8px", borderRadius: 10, fontSize: 11.5, fontWeight: 700 }}>{isHe ? "מצא מוצר ↗" : "Find Product ↗"}</a>
@@ -94,7 +94,7 @@ export default function AffiliateCreatorWorkspace(props: Props) {
                   <div key={lk.id} style={{ background: "#0b0f17", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: 12, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                     <div style={{ minWidth: 180, flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <strong style={{ fontSize: 13.5, color: "#f8fafc" }}>{lk.title}</strong>
+                        <strong style={{ fontSize: 13.5, color: "#f8fafc" }}>{((lk as unknown as Record<string, string>).title || (lk as unknown as Record<string, string>).product_title || (lk as unknown as Record<string, string>).name || lk.slug)}</strong>
                         <span style={{ fontSize: 11, background: "rgba(56,189,248,0.14)", color: "#7dd3fc", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>{cnt} {isHe ? "הקלקות" : "clicks"}</span>
                         {isPub && <span style={{ fontSize: 11, background: "rgba(81,207,102,0.16)", color: "#51cf66", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>{isHe ? "בפיד" : "In Feed"}</span>}
                       </div>

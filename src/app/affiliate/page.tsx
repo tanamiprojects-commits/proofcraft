@@ -342,7 +342,7 @@ export default function AffiliateIncomeHubPage() {
           onJumpStage={(st) => goToStage(st)}
           onNewLinkForNet={(slug) => { setNewNetSlug(slug); goToStage(3); }}
           onCopy={(txt) => { if (typeof navigator !== "undefined" && navigator.clipboard) { navigator.clipboard.writeText(txt); notify(isHe ? "הקישור הועתק!" : "Link copied!"); } }}
-          onPublishFeed={(lk) => { if (typeof handlePublishToFeed === "function") handlePublishToFeed(lk); else goToStage(4); }}
+          onPublishFeed={(lk) => { if (typeof handlePublishToGrowthFeed === "function") handlePublishToGrowthFeed(lk); else goToStage(4); }}
           onOpen360={(lk) => setActive360Link(lk)}
           onOpenGuide={() => { setUniOpen(true); setTimeout(() => uniRef.current?.scrollIntoView({ behavior: "smooth" }), 80); }}
         />
