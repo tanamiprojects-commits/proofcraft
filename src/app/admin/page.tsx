@@ -30,6 +30,7 @@ interface AdminUserRow {
   purchased_track_level: number;
   total_paid_ils: number;
   admin_verified: boolean;
+  is_affiliate_pro?: boolean;
   is_featured?: boolean;
   is_banned?: boolean;
   ban_reason?: string;
@@ -47,6 +48,7 @@ interface AdminPostRow {
   live_url: string;
   is_pinned: boolean;
   admin_verified: boolean;
+  is_affiliate_pro?: boolean;
   status: string;
 }
 
@@ -151,6 +153,14 @@ export default function AdminCommandCenterPage() {
     window.addEventListener("proofcraft:sync-now", onSync);
     return () => window.removeEventListener("proofcraft:sync-now", onSync);
   }, []);
+  const toggleAffiliateVip = async (u: AdminUserRow) => {
+    const next = !u.is_affiliate_pro;
+    const ok = await callAdminServer("toggle_affiliate_vip", { userId: u.id, next, label: u.full_name || u.id });
+    if (!ok) return;
+    showMsg(next ? t(`Granted full VIP Affiliate access to ${u.full_name || "Partner"}!`, `הוענקה גישת VIP מלאה בשותפים עבור ${u.full_name || "המשתמש"}!`) : t("VIP Affiliate access removed.", "גישת ה-VIP הוסרה."));
+    loadAllAdminData();
+  };
+
   const toggleVerifyUser = async (u: AdminUserRow) => {
     const next = !u.admin_verified;
     const ok = await callAdminServer("toggle_verify_user", { userId: u.id, next, label: u.full_name || u.id });
@@ -374,6 +384,7 @@ export default function AdminCommandCenterPage() {
                   <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 3 }}>{u.headline || "Independent AI Systems Builder"}</div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button onClick={() => toggleAffiliateVip(u)} className="btn-ghost" style={{ padding: "5px 10px", fontSize: 11.5, color: u.is_affiliate_pro ? "#fcc419" : "#7dd3fc", borderColor: u.is_affiliate_pro ? "rgba(252,196,25,0.45)" : undefined }}>{u.is_affiliate_pro ? t("Revoke VIP", "הסר VIP") : t("Grant VIP", "VIP שותפים מלא")}</button>
                   <button onClick={() => toggleVerifyUser(u)} className="btn-ghost" style={{ padding: "5px 10px", fontSize: 11.5 }}>{u.admin_verified ? "Revoke Verify" : "Verify Builder"}</button>
                   <button onClick={async () => { const { data: pr } = await supabase.from("profiles").select("affiliate_boost_credits").eq("id", u.id).single(); const curr = Number(pr?.affiliate_boost_credits ?? 10); await Promise.all([supabase.from("profiles").update({ affiliate_boost_credits: curr + 25 }).eq("id", u.id), supabase.from("aff_karma_ledger").insert({ user_id: u.id, action_type: "admin_grant", credits_delta: 25, description_en: "Admin Boost Credit Award (+25)", description_he: "מענק נקודות חשיפה מהאדמין (+25)" })]); showMsg("Granted +25 Boost Credits!"); }} className="btn-ghost" style={{ padding: "5px 10px", fontSize: 11.5, color: "#34d399" }}>+25 Credits</button>
                   <a href={`/portfolio/${u.id}`} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ padding: "5px 10px", fontSize: 11.5 }}>Portfolio</a>

@@ -5,6 +5,10 @@ import { AffClick, AffLink, AffNetwork, AffUserAccount } from "@/lib/affiliate-s
 interface Props {
   isHe: boolean;
   userEmail: string;
+  isAdmin?: boolean;
+  isPro?: boolean;
+  autoOpenSlug?: string | null;
+  onClearAutoOpen?: () => void;
   networks: AffNetwork[];
   accounts: AffUserAccount[];
   links: AffLink[];
@@ -20,7 +24,7 @@ interface Props {
 }
 
 export default function AffiliateCreatorWorkspace(props: Props) {
-  const { isHe, userEmail, accounts, links, clicks, publishedIds, originUrl, onJumpStage, onCopy, onPublishFeed, onOpen360, onOpenGuide } = props;
+  const { isHe, userEmail, isAdmin, isPro, autoOpenSlug, onClearAutoOpen, accounts, links, clicks, publishedIds, originUrl, onJumpStage, onCopy, onPublishFeed, onOpen360, onOpenGuide } = props;
   const [dailyClicks, setDailyClicks] = useState(25);
   const [avgOrder, setAvgOrder] = useState(140);
   const [activeTab, setActiveTab] = useState<"links" | "niches" | "calc" | "payout">("links");
@@ -96,9 +100,21 @@ export default function AffiliateCreatorWorkspace(props: Props) {
       <div style={{ background: "linear-gradient(145deg, rgba(36,129,204,0.16) 0%, rgba(19,26,38,0.98) 60%)", border: "1px solid rgba(56,189,248,0.35)", borderRadius: 22, padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
           <div>
-            <span style={{ fontSize: 11, fontWeight: 800, color: "#7dd3fc", background: "rgba(56,189,248,0.14)", padding: "4px 10px", borderRadius: 999 }}>
-              {isHe ? "המשרד האישי שלי · מרכז שליטה אחיד" : "MY CREATOR WORKSPACE · UNIFIED HUB"}
-            </span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: "#7dd3fc", background: "rgba(56,189,248,0.14)", padding: "4px 10px", borderRadius: 999 }}>
+                {isHe ? "המשרד האישי שלי · מרכז שליטה אחיד" : "MY CREATOR WORKSPACE · UNIFIED HUB"}
+              </span>
+              {isAdmin && (
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#51cf66", background: "rgba(81,207,102,0.16)", border: "1px solid rgba(81,207,102,0.35)", padding: "4px 10px", borderRadius: 999 }}>
+                  {isHe ? "ניהול מערכת · גישה מלאה ללא הגבלה" : "SYSTEM ADMIN · UNLIMITED ACCESS"}
+                </span>
+              )}
+              {!isAdmin && isPro && (
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#fde047", background: "rgba(252,196,25,0.14)", border: "1px solid rgba(252,196,25,0.35)", padding: "4px 10px", borderRadius: 999 }}>
+                  {isHe ? "שותף מייסד · גישה מלאה באדיבות Tanami360" : "Founding Partner · Full Access Courtesy of Tanami360"}
+                </span>
+              )}
+            </div>
             <h2 style={{ fontSize: 20, fontWeight: 900, color: "#f8fafc", margin: "6px 0 2px" }}>
               {isHe ? "הרשתות, הקישורים וחנות הדילים שלך" : "Your Networks, Links & Deal Storefront"}
             </h2>

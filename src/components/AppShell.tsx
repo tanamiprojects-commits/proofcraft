@@ -18,7 +18,7 @@ import UniversalSyncBridge from "@/components/UniversalSyncBridge";
 import PageCmsRuntimeBanner from "@/components/PageCmsRuntimeBanner";
 import UserSupportInboxCard from "@/components/UserSupportInboxCard";
 
-const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "guy@proofcraft.app";
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "tanami.projects@gmail.com";
 export type FocusMode = "full_os" | "affiliate_only" | "builder_only";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {

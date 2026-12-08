@@ -52,6 +52,24 @@ export async function POST(req: NextRequest) {
         await audit(`Updated Tier to Track ${lvl}`, String(payload.label || payload.userId));
         break;
       }
+      case "toggle_affiliate_vip": {
+        const nextVip = Boolean(payload.next);
+        const { data: pr } = await dbClient.from("profiles").select("affiliate_boost_credits").eq("id", payload.userId).single();
+        const currCredits = Number(pr?.affiliate_boost_credits ?? 10);
+        const nextCredits = nextVip ? Math.max(currCredits, 50) : currCredits;
+        await dbClient.from("profiles").update({ is_affiliate_pro: nextVip, affiliate_boost_credits: nextCredits }).eq("id", payload.userId);
+        if (nextVip) {
+          await dbClient.from("aff_karma_ledger").insert({
+            user_id: payload.userId,
+            action_type: "vip_partner_grant",
+            credits_delta: Math.max(0, nextCredits - currCredits),
+            description_en: "Founding Partner Full Access Granted by Tanami360",
+            description_he: "הוענקה גישת שותף מייסד מלאה באדיבות Tanami360",
+          });
+        }
+        await audit(nextVip ? "Granted VIP Affiliate Partner Access" : "Revoked VIP Affiliate Access", String(payload.label || payload.userId));
+        break;
+      }
       case "grant_boost_credits": {
         const { data: pr } = await dbClient.from("profiles").select("affiliate_boost_credits").eq("id", payload.userId).single();
         const curr = Number(pr?.affiliate_boost_credits ?? 10);

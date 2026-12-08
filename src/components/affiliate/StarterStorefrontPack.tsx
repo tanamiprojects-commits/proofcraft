@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles, Loader2, Store } from "lucide-react";
+import { Sparkles, Loader2, Store, LogIn } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { buildMultiChannelAdCopy, generateSmartSlug } from "@/lib/affiliate-store";
 
@@ -15,12 +15,30 @@ export default function StarterStorefrontPack({
   userId: string | null;
   linksCount: number;
   isHe: boolean;
-  onCreated: () => void;
+  onCreated: (firstCreatedSlug?: string) => void;
   onNotify: (msg: string) => void;
 }) {
   const [creating, setCreating] = useState(false);
 
-  if (!userId || linksCount >= 3) return null;
+  if (linksCount >= 3) return null;
+
+  if (!userId) {
+    return (
+      <div style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(56,189,248,0.09)", border: "1px solid rgba(56,189,248,0.3)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div style={{ fontSize: 12.5, color: "#e2e8f0" }}>
+          <Store size={14} color="#38bdf8" style={{ display: "inline", marginInlineEnd: 6 }} />
+          <strong>{isHe ? "מצב אורח (צפייה והדגמה):" : "Guest Preview Mode:"}</strong>{" "}
+          {isHe
+            ? "התחבר לחשבון החינמי שלך כדי למלא אוטומטית 3 דילים מוכנים ולשמור קישורים בשרת."
+            : "Sign in to your free account to auto-fill 3 ready deals and save links to your profile."}
+        </div>
+        <a href="/auth?redirect=/affiliate" className="btn-primary" style={{ width: "auto", height: 34, padding: "0 14px", fontSize: 12, background: "#38bdf8", color: "#0a0b0e", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <LogIn size={13} />
+          <span>{isHe ? "התחבר להפעלת החנות" : "Sign In to Activate"}</span>
+        </a>
+      </div>
+    );
+  }
 
   const handleSeedStarterDeals = async () => {
     setCreating(true);
@@ -89,8 +107,8 @@ export default function StarterStorefrontPack({
       onNotify((isHe ? "שגיאה ביצירת חבילת הפתיחה: " : "Error creating starter pack: ") + error.message);
       return;
     }
-    onNotify(isHe ? "נוספו דילים מוכנים לחנות הציבורית שלך וסונכרנו לאדמין!" : "Starter deals added to your public storefront!");
-    onCreated();
+    onNotify(isHe ? "מעולה! 3 דילים מוכנים נוספו לחנות שלך. מעביר אותך למשרד האישי להפצה!" : "3 Starter deals added! Taking you to your workspace to share!");
+    onCreated(toInsert[0]?.slug);
   };
 
   return (

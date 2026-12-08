@@ -6,7 +6,7 @@ import {
   AlertTriangle, Plus, BarChart3, Lock, Flame, ArrowRight, ArrowLeft,
   CheckSquare, Square, Megaphone, Send, X
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, ADMIN_EMAIL } from "@/lib/supabase";
 import { useStudioLang } from "@/lib/i18n-engine";
 import { sanitizePlainText } from "@/lib/security-utils";
 import {
@@ -46,6 +46,7 @@ const NETWORK_THEME: Record<string, { accent: string; glow: string; badgeHe: str
 export default function AffiliateIncomeHubPage() {
   const { isHe, dir, t } = useStudioLang();
   const ArrowIcon = isHe ? ArrowLeft : ArrowRight;
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
   const stageAreaRef = useRef<HTMLDivElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const stage3PanelRef = useRef<HTMLDivElement | null>(null);
@@ -67,6 +68,8 @@ export default function AffiliateIncomeHubPage() {
   const [toast, setToast] = useState("");
   const [publishedIds, setPublishedIds] = useState<Record<string, boolean>>({});
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [autoOpenSlug, setAutoOpenSlug] = useState<string | null>(null);
+  const [starterBanner, setStarterBanner] = useState(false);
 
   const [selectedNetSlug, setSelectedNetSlug] = useState("aliexpress");
   const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
@@ -88,6 +91,8 @@ export default function AffiliateIncomeHubPage() {
   const [bridgePrice, setBridgePrice] = useState("");
   const [bridgeBenefit, setBridgeBenefit] = useState("");
   const [proModalOpen, setProModalOpen] = useState(false);
+  const isAdmin = Boolean(userEmail && userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+  const effectivePro = isAdmin || isPro;
   const [customNetOpen, setCustomNetOpen] = useState(false);
   const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(""), 3600); };
   const focusElement = (el: HTMLElement | null) => {
@@ -172,7 +177,7 @@ export default function AffiliateIncomeHubPage() {
   const handleCreateSmartLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) return notify(t("Sign in to create smart links.", "התחבר כדי ליצור קישורים חכמים."));
-    if (!isPro && links.length >= 3) { setProModalOpen(true); return; }
+    if (!effectivePro && links.length >= 3) { setProModalOpen(true); return; }
     const cleanTitle = sanitizePlainText(newTitle, 110);
     const cleanUrl = newUrl.trim();
     if (cleanTitle.length < 4 || !cleanUrl.startsWith("https://")) return notify(t("Enter a valid product title and HTTPS link.", "נא להזין כותרת מוצר תקינה וקישור HTTPS מאובטח."));
@@ -198,7 +203,7 @@ export default function AffiliateIncomeHubPage() {
 
   const handleCloneLink = async (src: AffLink) => {
     if (!userId) return notify(t("Sign in to clone smart links.", "התחבר כדי לשכפל קישורים חכמים."));
-    if (!isPro && links.length >= 3) { setProModalOpen(true); return; }
+    if (!effectivePro && links.length >= 3) { setProModalOpen(true); return; }
     const variantTitle = sanitizePlainText(`${src.product_title} (גרסה ב)`, 110);
     const slug = generateSmartSlug(`${src.slug}-ab-${Date.now().toString(36).slice(-3)}`);
     const origin = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
@@ -284,7 +289,7 @@ export default function AffiliateIncomeHubPage() {
           <a href="/vault" style={{ textDecoration: "none" }} className="badge-pill"><Lock size={12} color="#51cf66" /> <span style={{ color: "#51cf66", fontSize: 11 }}>{t("Save IDs in Vault", "שמור מזהים בכספת")}</span></a>
           <span className="badge-pill" style={{ background: "rgba(252, 196, 25, 0.14)", color: "#fcc419", fontSize: 11 }}><Flame size={12} /> {boostCredits} {t("Boost Credits", "נקודות חשיפה")}</span>
           <span className="badge-pill" style={{ background: isPro ? "rgba(36, 129, 204, 0.2)" : "rgba(148, 163, 184, 0.16)", color: isPro ? "#60a5fa" : "#cbd5e1", fontSize: 11 }}>
-            {isPro ? (isHe ? "מנוי מקצועי" : "AFFILIATE PRO") : t(`STARTER (${links.length}/3 Links)`, `מסלול חינם (${links.length}/3 קישורים)`)}
+            {isAdmin ? (isHe ? "מנהל מערכת · גישה ללא הגבלה" : "ADMIN · UNLIMITED") : effectivePro ? (isHe ? "שותף מייסד VIP · גישה מלאה" : "FOUNDING VIP · UNLIMITED") : t(`STARTER (${links.length}/3 Links)`, `מסלול חינם (${links.length}/3 קישורים)`)}
           </span>
         </div>
       </div>
@@ -295,22 +300,43 @@ export default function AffiliateIncomeHubPage() {
         </div>
       )}
 
-      <AffiliateCreatorWorkspace
-        isHe={isHe}
-        userEmail={userEmail}
-        networks={networks}
-        accounts={accounts}
-        links={links}
-        clicks={clicks}
-        publishedIds={publishedIds}
-        originUrl={originUrl}
-        onJumpStage={(st) => goToStage(st)}
-        onNewLinkForNet={(slug) => { setNewNetSlug(slug); goToStage(3); }}
-        onCopy={(txt) => { if (typeof navigator !== "undefined" && navigator.clipboard) { navigator.clipboard.writeText(txt); notify(isHe ? "הועתק ללוח בהצלחה!" : "Copied to clipboard!"); } }}
-        onPublishFeed={(lk) => { handlePublishToGrowthFeed(lk); }}
-        onOpen360={(lk) => setActive360Link(lk)}
-        onOpenGuide={() => setGuideModalOpen(true)}
-      />
+      <div ref={workspaceRef} style={{ scrollMarginTop: 80 }}>
+        {starterBanner && (
+          <div style={{ marginBottom: 14, padding: "14px 16px", borderRadius: 16, background: "linear-gradient(135deg, rgba(81,207,102,0.18), rgba(36,129,204,0.18))", border: "1px solid rgba(81,207,102,0.5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <div style={{ fontSize: 13, color: "#f8fafc", lineHeight: 1.5 }}>
+              <strong style={{ color: "#51cf66", display: "block", fontSize: 14 }}>
+                {isHe ? "✓ החנות שלך מוכנה עם 3 דילים מאומתים! מה עושים עכשיו?" : "✓ Your Storefront is Ready with 3 Verified Deals! What Next?"}
+              </strong>
+              {isHe
+                ? "פתחנו עבורך למטה את הפוסט המוכן לדיל הראשון — לחץ על 'שלח עכשיו בוואטסאפ' או 'פרסם לפיד' כדי להתחיל לקבל תנועה מיידית."
+                : "We opened the ready-made post writer for your first deal below — click 'Send WhatsApp' or 'Publish' to start driving traffic."}
+            </div>
+            <button type="button" onClick={() => setStarterBanner(false)} className="btn-ghost" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+              {isHe ? "הבנתי, סגור הודעה" : "Got it"}
+            </button>
+          </div>
+        )}
+        <AffiliateCreatorWorkspace
+          isHe={isHe}
+          userEmail={userEmail}
+          isAdmin={isAdmin}
+          isPro={effectivePro}
+          autoOpenSlug={autoOpenSlug}
+          onClearAutoOpen={() => setAutoOpenSlug(null)}
+          networks={networks}
+          accounts={accounts}
+          links={links}
+          clicks={clicks}
+          publishedIds={publishedIds}
+          originUrl={originUrl}
+          onJumpStage={(st) => goToStage(st)}
+          onNewLinkForNet={(slug) => { setNewNetSlug(slug); goToStage(3); }}
+          onCopy={(txt) => { if (typeof navigator !== "undefined" && navigator.clipboard) { navigator.clipboard.writeText(txt); notify(isHe ? "הועתק ללוח בהצלחה!" : "Copied to clipboard!"); } }}
+          onPublishFeed={(lk) => { handlePublishToGrowthFeed(lk); }}
+          onOpen360={(lk) => setActive360Link(lk)}
+          onOpenGuide={() => setGuideModalOpen(true)}
+        />
+      </div>
       {guideModalOpen && (
         <div style={{ position: "fixed", inset: 0, zIndex: 110, background: "rgba(5, 8, 15, 0.86)", backdropFilter: "blur(6px)", overflowY: "auto", padding: "24px 14px" }}>
           <div style={{ maxWidth: 960, margin: "0 auto", background: "#0f172a", border: "1px solid rgba(56,189,248,0.4)", borderRadius: 22, padding: 20 }}>
@@ -354,7 +380,7 @@ export default function AffiliateIncomeHubPage() {
             <strong style={{ fontSize: 13.5, color: "#60a5fa" }}>{t("Step 1 — Pick Your Starting Platform:", "שלב 1 — בחר פלטפורמה להתחלה (או הוסף פלטפורמה משלך):")}</strong>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" onClick={() => setCustomNetOpen(true)} className="btn-primary" style={{ width: "auto", height: 36, padding: "0 14px", fontSize: 12, background: "#2481cc", color: "#fff" }}><Plus size={13} /> {t("Add Custom Platform", "הוסף פלטפורמה חיצונית")}</button>
-              {!isPro && <button type="button" onClick={() => setProModalOpen(true)} className="btn-primary" style={{ width: "auto", height: 36, padding: "0 14px", fontSize: 12, background: "#fcc419", color: "#0b0f17" }}><Sparkles size={13} /> {t("Upgrade Pro", "שדרוג למנוי מקצועי")}</button>}
+              {!effectivePro && <button type="button" onClick={() => setProModalOpen(true)} className="btn-primary" style={{ width: "auto", height: 36, padding: "0 14px", fontSize: 12, background: "#fcc419", color: "#0b0f17" }}><Sparkles size={13} /> {t("Upgrade Pro", "שדרוג למנוי מקצועי")}</button>}
             </div>
           </div>
           <div className="aff-cards-grid">
@@ -473,7 +499,7 @@ export default function AffiliateIncomeHubPage() {
               <button type="submit" className="btn-primary" style={{ height: 42, fontSize: 13 }}><Sparkles size={14} /> {t("Create Link & Go to Stage 4", "צור קישור והמשך להפצה (תחנה 4)")}</button>
             </form>
           </div>
-          <StarterStorefrontPack userId={userId} linksCount={links.length} isHe={isHe} onCreated={() => reloadHub(userId)} onNotify={notify} />
+          <StarterStorefrontPack userId={userId} linksCount={links.length} isHe={isHe} onCreated={async (firstSlug) => { await reloadHub(userId); if (firstSlug) setAutoOpenSlug(firstSlug); setStarterBanner(true); focusElement(workspaceRef.current); }} onNotify={notify} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
             <button type="button" onClick={() => switchStage3("links")} className={stage3View === "links" ? "btn-primary" : "btn-ghost"} style={{ height: 42, fontSize: 13 }}>{t(`My Links (${links.length})`, `הקישורים שלי (${links.length})`)}</button>
             <button type="button" onClick={() => switchStage3("workbench")} className={stage3View === "workbench" ? "btn-primary" : "btn-ghost"} style={{ height: 42, fontSize: 13 }}>{t("Channel Tracker & Organic", "מעקב ערוצים ושיווק אורגני")}</button>
@@ -511,7 +537,7 @@ export default function AffiliateIncomeHubPage() {
                     <a href={`/affiliate/deal/${lk.slug}`} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#fde047" }}>{t("Deal Page", "דף דיל")}</a>
                     <button type="button" onClick={() => handlePublishToGrowthFeed(lk)} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: isPublished ? "#51cf66" : "#9775fa", borderColor: isPublished ? "rgba(81,207,102,0.4)" : "rgba(151,117,250,0.4)" }}><Send size={12} /> {isPublished ? t("In Feed ✓", "בפיד ✓") : t("Publish to Feed", "פרסם לפיד")}</button>
                     <button type="button" onClick={() => setQrLink(lk)} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#60a5fa" }}>QR</button>
-                    <button type="button" onClick={() => handleCloneLink(lk)} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#fcc419" }}>{!isPro && <Lock size={11} />} {t("A/B", "שכפול")}</button>
+                    <button type="button" onClick={() => handleCloneLink(lk)} className="btn-ghost" style={{ height: 34, padding: "0 10px", fontSize: 11.5, color: "#fcc419" }}>{!effectivePro && <Lock size={11} />} {t("A/B", "שכפול")}</button>
                     <button type="button" onClick={() => setActive360Link(lk)} className="btn-primary" style={{ flex: 1, height: 34, fontSize: 11.5 }}><BarChart3 size={12} /> {t("Ads & 360°", "מודעות ונתונים")}</button>
                   </div>
                 </div>
@@ -542,7 +568,7 @@ export default function AffiliateIncomeHubPage() {
             </div>
             <div className="aff-cards-grid">
               {prompts.map((pr) => {
-                const locked = pr.is_pro_only && !isPro;
+                const locked = pr.is_pro_only && !effectivePro;
                 const compiled = (isHe ? pr.prompt_template_he : pr.prompt_template_en).replace(/\{\{PRODUCT_TITLE\}\}/g, bridgeProduct || t("[Product]", "[שם המוצר]")).replace(/\{\{PRICE\}\}/g, bridgePrice || t("[Price]", "[מחיר]")).replace(/\{\{BENEFIT\}\}/g, bridgeBenefit || t("[Benefit]", "[יתרון מרכזי]"));
                 return (
                   <div key={pr.id} style={{ padding: 14, borderRadius: 12, background: "#0b0f17", border: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}>
@@ -568,7 +594,7 @@ export default function AffiliateIncomeHubPage() {
       <Link360Drawer link={active360Link} network={networks.find((n) => n.slug === active360Link?.network_slug)} clicks={clicks} boostCredits={boostCredits} onClose={() => setActive360Link(null)} onUpdated={() => reloadHub(userId)} onNotify={notify} />
       <CustomNetworkModal isOpen={customNetOpen} onClose={() => setCustomNetOpen(false)} userId={userId} onCreated={() => reloadHub(userId)} onNotify={notify} />
       <AffiliateMonetizationModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} userId={userId} defaultEmail={userEmail} onNotify={notify} />
-      <SmartLinkQrModal link={qrLink} originUrl={originUrl} isPro={isPro} isHe={isHe} onClose={() => setQrLink(null)} onUpgradePro={() => setProModalOpen(true)} onNotify={notify} />
+      <SmartLinkQrModal link={qrLink} originUrl={originUrl} isPro={effectivePro} isHe={isHe} onClose={() => setQrLink(null)} onUpgradePro={() => setProModalOpen(true)} onNotify={notify} />
 
       <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 80, background: "rgba(11, 15, 23, 0.96)", backdropFilter: "blur(10px)", borderTop: "1px solid rgba(151, 117, 250, 0.35)", padding: "10px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <div style={{ fontSize: 12.5, fontWeight: 800, color: "#e2e8f0" }}>
