@@ -195,7 +195,7 @@ export function resolveVideoEmbed(rawUrl?: string, autoplay = false): { kind: "y
       out.protocol = "https:";
       out.hostname = ["www", "youtube", "com"].join(".");
       out.pathname = "/embed/" + ytId;
-      out.search = "?rel=0&modestbranding=1&playsinline=1" + (autoplay ? "&autoplay=1&mute=1&loop=1&playlist=" + ytId : "");
+      out.search = "?rel=0&modestbranding=1&playsinline=1&enablejsapi=1" + (autoplay ? "&autoplay=1&mute=1&loop=1&playlist=" + ytId : "");
       return { kind: "youtube", embedUrl: out.toString() };
     }
     if (host === "vimeo.com" && parts.length > 0) {

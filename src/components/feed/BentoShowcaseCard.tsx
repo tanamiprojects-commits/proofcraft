@@ -46,6 +46,16 @@ export default function BentoShowcaseCard({
   const [imgBroken, setImgBroken] = useState(false);
   const [hovered, setHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const [ytSoundActive, setYtSoundActive] = useState(false);
+
+  const sendYtCommand = useCallback((func: string, args: unknown[] = []) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+    } catch {}
+  }, []);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const meta = ASSET_META[post.assetKind] || ASSET_META.affiliate_link;
@@ -56,7 +66,7 @@ export default function BentoShowcaseCard({
   const previewImgCheck = post.imageUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.imageUrl)?.imageUrl || "" : "");
   const safeLiveUrl = normalizeExternalHref(post.liveUrl);
   const targetMediaUrl = post.videoUrl || (!previewImgCheck ? safeLiveUrl : "");
-  const video = resolveVideoEmbed(targetMediaUrl, hovered);
+  const video = resolveVideoEmbed(targetMediaUrl, true);
   const rawVoiceUrl = post.audioTrackUrl || (Array.isArray(post.slides) ? post.slides.find((s) => s.voiceDataUrl)?.voiceDataUrl || "" : "");
 
   useEffect(() => {
@@ -132,9 +142,17 @@ export default function BentoShowcaseCard({
       videoRef.current.muted = mutedByUser;
       videoRef.current.play().catch(() => {});
     }
+    if (video.kind === "youtube") {
+      sendYtCommand("playVideo");
+      if (!mutedByUser) {
+        sendYtCommand("unMute");
+        sendYtCommand("setVolume", [100]);
+        setYtSoundActive(true);
+      }
+    }
     if (!mutedByUser && resolvedVoiceUrl) {
       startAudio(resolvedVoiceUrl);
-    } else if (!mutedByUser && hasSlides && post.slides[slideIdx]?.fx) {
+    } else if (!mutedByUser && video.kind !== "youtube" && hasSlides && post.slides[slideIdx]?.fx) {
       playStudioSound(post.slides[slideIdx]?.fx);
     }
   }
@@ -144,11 +162,30 @@ export default function BentoShowcaseCard({
     if (videoRef.current) {
       videoRef.current.pause();
     }
+    if (video.kind === "youtube") {
+      sendYtCommand("mute");
+      sendYtCommand("pauseVideo");
+      setYtSoundActive(false);
+    }
     stopAudio();
   }
 
   function handleToggleVoice(e: React.MouseEvent) {
     e.stopPropagation();
+    if (video.kind === "youtube") {
+      if (ytSoundActive && !mutedByUser) {
+        sendYtCommand("mute");
+        setYtSoundActive(false);
+        setMutedByUser(true);
+      } else {
+        setMutedByUser(false);
+        sendYtCommand("playVideo");
+        sendYtCommand("unMute");
+        sendYtCommand("setVolume", [100]);
+        setYtSoundActive(true);
+      }
+      return;
+    }
     if (!resolvedVoiceUrl) return;
     if (playingVoice) {
       stopAudio();
@@ -205,7 +242,7 @@ export default function BentoShowcaseCard({
     >
       <div>
         <div style={{ position: "relative", height: "210px", width: "100%", background: "linear-gradient(135deg, #1e293b 0%, #131a26 55%, #0b0f17 100%)", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "12px" }}>
-          {video.kind === "youtube" && <iframe src={video.embedUrl} title={post.projectTitle} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
+          {video.kind === "youtube" && <iframe ref={iframeRef} src={video.embedUrl} title={post.projectTitle} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
           {video.kind === "mp4" && <video ref={videoRef} src={video.embedUrl} controls muted={mutedByUser} loop playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
           {video.kind === "external" && (
             <div style={{ position: "absolute", inset: 0, width: "100%", height: "100%", background: "#0b0f17" }}>
@@ -219,9 +256,9 @@ export default function BentoShowcaseCard({
             <span style={{ background: "rgba(11, 15, 23, 0.85)", color: meta.accent, border: `1px solid ${meta.accent}55`, borderRadius: "999px", padding: "4px 10px", fontSize: "11px", fontWeight: 700 }}>{isHe ? meta.labelHe : meta.labelEn}</span>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               {activeSticker && <span style={{ background: "rgba(0,0,0,0.82)", color: "#fcc419", borderRadius: "999px", padding: "3px 10px", fontSize: "11px", fontWeight: 700 }}>{activeSticker}</span>}
-              {(resolvedVoiceUrl || rawVoiceUrl) && (
-                <button type="button" onClick={handleToggleVoice} title={playingVoice ? (isHe ? "עצור והשתק סאונד" : "Stop & Mute Audio") : (isHe ? "הפעל סאונד" : "Play Audio")} style={{ background: playingVoice ? "#ef4444" : mutedByUser ? "#334155" : "#51cf66", color: playingVoice || mutedByUser ? "#ffffff" : "#0b0f17", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "999px", padding: "4px 10px", fontSize: "11px", fontWeight: 800, cursor: "pointer" }}>
-                  {playingVoice ? (isHe ? "⏹ עצור" : "⏹ Stop") : mutedByUser ? (isHe ? "🔇 מושתק" : "🔇 Muted") : (isHe ? "🔊 סאונד" : "🔊 Audio")}
+              {(resolvedVoiceUrl || rawVoiceUrl || video.kind === "youtube") && (
+                <button type="button" onClick={handleToggleVoice} title={playingVoice ? (isHe ? "עצור והשתק סאונד" : "Stop & Mute Audio") : (isHe ? "הפעל סאונד" : "Play Audio")} style={{ background: (playingVoice || ytSoundActive) ? "#ef4444" : mutedByUser ? "#334155" : "#51cf66", color: (playingVoice || ytSoundActive) || mutedByUser ? "#ffffff" : "#0b0f17", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "999px", padding: "4px 10px", fontSize: "11px", fontWeight: 800, cursor: "pointer" }}>
+                  {(playingVoice || ytSoundActive) ? (isHe ? "⏹ עצור" : "⏹ Stop") : mutedByUser ? (isHe ? "🔇 מושתק" : "🔇 Muted") : (isHe ? "🔊 סאונד" : "🔊 Audio")}
                 </button>
               )}
             </div>
