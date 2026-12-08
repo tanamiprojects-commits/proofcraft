@@ -84,6 +84,7 @@ export default function AffiliateIncomeHubPage() {
   const [newPrice, setNewPrice] = useState("");
   const [newSummary, setNewSummary] = useState("");
   const [folderFilter, setFolderFilter] = useState("ALL");
+  const [stage4Tab, setStage4Tab] = useState<"share" | "ai" | "growth">("share");
   const [stage3View, setStage3View] = useState<"links" | "workbench" | "bank" | "health">("links");
   const [active360Link, setActive360Link] = useState<AffLink | null>(null);
 
@@ -547,51 +548,77 @@ export default function AffiliateIncomeHubPage() {
         </div>
       )}
       {activeStage === 4 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div className="aff-card" style={{ padding: 20, border: "1px solid rgba(81, 207, 102, 0.35)" }}>
-            <span className="badge-pill" style={{ background: "rgba(81, 207, 102, 0.16)", color: "#51cf66", fontSize: 11, marginBottom: 8 }}>{t("STAGE 4 · DISTRIBUTION & CAMPAIGN STUDIO", "תחנה 4 · משגר הפצה, קמפיינים חכמים וצמיחה")}</span>
-            <h2 style={{ fontSize: 18, fontWeight: 900, color: "#f8fafc", marginBottom: 4 }}>{t("Launch Your Deals Across Social Channels", "הפץ את הקישורים החכמים שלך ברשתות החברתיות בלחיצה")}</h2>
-            <p style={{ fontSize: 13, color: "#94a3b8", marginBottom: 14 }}>{t("Use the Smart Campaign Launcher below or pick any link from your portfolio to copy ready-made posts.", "השתמש במשגר ההפצה למטה או בחר קישור מתיק הנכסים שלך כדי להעתיק פוסטים מוכנים לוואטסאפ, פייסבוק ורילס.")}</p>
-            <SmartCampaignLauncher userId={userId} context="affiliate" />
-          </div>
-          <Affiliate360GrowthGuide links={links} clicks={clicks} originUrl={originUrl} isHe={isHe} onNotify={notify} />
-          <SocialSharePreviewCard links={links} originUrl={originUrl} isHe={isHe} onNotify={notify} />
-          <BusinessExitAndTrafficOS userId={userId} links={links} accounts={accounts} originUrl={originUrl} isHe={isHe} onNotify={notify} />
-          <ReferralRewardCard referralCode={referralCode} isHe={isHe} />
-          <KarmaLedgerPanel karma={karma} boostCredits={boostCredits} isHe={isHe} />
-          <div className="aff-card" style={{ padding: 18 }}>
-            <h3 style={{ fontSize: 16, fontWeight: 900, color: "#f8fafc", marginBottom: 8 }}>{t("AI Copywriting Bridge", "גשר כלי בינה מלאכותית לכתיבת קופי שיווקי")}</h3>
-            <div className="aff-form-grid" style={{ marginBottom: 12 }}>
-              <input type="text" value={bridgeProduct} onChange={(e) => setBridgeProduct(e.target.value)} placeholder={t("Product Name", "שם המוצר...")} className="input-dark" style={{ fontSize: 13 }} />
-              <input type="text" value={bridgePrice} onChange={(e) => setBridgePrice(e.target.value)} placeholder={t("Price", "מחיר מבצע...")} className="input-dark" style={{ fontSize: 13 }} />
-              <input type="text" value={bridgeBenefit} onChange={(e) => setBridgeBenefit(e.target.value)} placeholder={t("Key Benefit", "יתרון מרכזי...")} className="input-dark" style={{ fontSize: 13 }} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <div className="aff-card" style={{ padding: 24, border: "1px solid rgba(81, 207, 102, 0.35)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
+              <div>
+                <span className="badge-pill" style={{ background: "rgba(81, 207, 102, 0.16)", color: "#51cf66", fontSize: 11.5, marginBottom: 8 }}>{t("STEP 4 OF 4 · PUBLISH & EARN", "שלב 4 מתוך 4 · פרסום ושיתוף")}</span>
+                <h2 style={{ fontSize: 21, fontWeight: 900, color: "#f8fafc", marginBottom: 6 }}>{t("Share Your Deals & Get Clicks", "שתף את הדילים שלך וקבל קליקים")}</h2>
+                <p style={{ fontSize: 14, color: "#94a3b8", margin: 0 }}>{t("Pick a deal below, copy the ready-to-post message, and paste it on WhatsApp or Facebook.", "בחר דיל מהרשימה, העתק את הפוסט המוכן והדבק בוואטסאפ, פייסבוק או אינסטגרם.")}</p>
+              </div>
+              <button type="button" onClick={() => goToStage(3)} className="btn-ghost" style={{ height: 38, padding: "0 14px", fontSize: 13 }}>{t("+ Add Another Deal", "+ הוסף דיל נוסף")}</button>
             </div>
-            <div className="aff-cards-grid">
-              {prompts.map((pr) => {
-                const locked = pr.is_pro_only && !effectivePro;
-                const compiled = (isHe ? pr.prompt_template_he : pr.prompt_template_en).replace(/\{\{PRODUCT_TITLE\}\}/g, bridgeProduct || t("[Product]", "[שם המוצר]")).replace(/\{\{PRICE\}\}/g, bridgePrice || t("[Price]", "[מחיר]")).replace(/\{\{BENEFIT\}\}/g, bridgeBenefit || t("[Benefit]", "[יתרון מרכזי]"));
-                return (
-                  <div key={pr.id} style={{ padding: 14, borderRadius: 12, background: "#0b0f17", border: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}>
-                    <div>
-                      <span className="badge-pill" style={{ fontSize: 10, background: "rgba(151, 117, 250, 0.16)", color: "#9775fa", marginBottom: 6 }}>{pr.tool_name}</span>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: "#f8fafc", marginBottom: 6 }}>{isHe ? pr.title_he : pr.title_en}</div>
-                      <div style={{ fontSize: 12, color: "#cbd5e1", lineHeight: 1.55 }}>{locked ? t("Upgrade to Affiliate Pro to unlock.", "שדרג למנוי מקצועי לפתיחת פרומפט זה.") : compiled}</div>
-                    </div>
-                    {locked ? <button type="button" onClick={() => setProModalOpen(true)} className="btn-primary" style={{ height: 34, fontSize: 11.5, background: "#fcc419", color: "#0b0f17" }}><Lock size={12} /> {t("Unlock Pro", "שדרג למקצועי")}</button> : (
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button type="button" onClick={() => { navigator.clipboard?.writeText(compiled); notify(t("Prompt copied!", "הפרומפט הועתק!")); }} className="btn-primary" style={{ flex: 1, height: 34, fontSize: 11.5 }}><Copy size={12} /> {t("Copy", "העתק")}</button>
-                        <a href={pr.tool_url} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ height: 34, padding: "0 12px", fontSize: 11.5 }}><ExternalLink size={12} /> {t("Open", "פתח")}</a>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10, padding: 6, background: "#0b0f17", borderRadius: 14, border: "1px solid rgba(255,255,255,0.08)" }}>
+              <button type="button" onClick={() => setStage4Tab("share")} className={stage4Tab === "share" ? "btn-primary" : "btn-ghost"} style={{ height: 44, fontSize: 13.5, fontWeight: 800 }}>{t("1. Quick Share & Post", "1. פרסום ושיתוף מהיר")}</button>
+              <button type="button" onClick={() => setStage4Tab("ai")} className={stage4Tab === "ai" ? "btn-primary" : "btn-ghost"} style={{ height: 44, fontSize: 13.5, fontWeight: 800 }}>{t("2. AI Ad Copywriter", "2. כתיבת פוסטים עם AI")}</button>
+              <button type="button" onClick={() => setStage4Tab("growth")} className={stage4Tab === "growth" ? "btn-primary" : "btn-ghost"} style={{ height: 44, fontSize: 13.5, fontWeight: 800 }}>{t("3. Growth & Rewards", "3. מעקב צמיחה ותגמולים")}</button>
+            </div>
+          </div>
+
+          {stage4Tab === "share" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+              <div className="aff-card" style={{ padding: 22 }}><SmartCampaignLauncher userId={userId} context="affiliate" /></div>
+              <SocialSharePreviewCard links={links} originUrl={originUrl} isHe={isHe} onNotify={notify} />
+            </div>
+          )}
+
+          {stage4Tab === "ai" && (
+            <div className="aff-card" style={{ padding: 22 }}>
+              <h3 style={{ fontSize: 18, fontWeight: 900, color: "#f8fafc", marginBottom: 6 }}>{t("AI Marketing Copy Generator", "מחולל פוסטים שיווקיים עם בינה מלאכותית")}</h3>
+              <p style={{ fontSize: 13.5, color: "#94a3b8", marginBottom: 16 }}>{t("Fill in your product details and copy a custom prompt to generate viral posts.", "מלא את פרטי המוצר והעתק פרומפט מוכן ליצירת פוסט מותאם אישית.")}</p>
+              <div className="aff-form-grid" style={{ marginBottom: 16 }}>
+                <input type="text" value={bridgeProduct} onChange={(e) => setBridgeProduct(e.target.value)} placeholder={t("Product Name", "שם המוצר...")} className="input-dark" style={{ fontSize: 13.5, height: 42 }} />
+                <input type="text" value={bridgePrice} onChange={(e) => setBridgePrice(e.target.value)} placeholder={t("Price", "מחיר מבצע...")} className="input-dark" style={{ fontSize: 13.5, height: 42 }} />
+                <input type="text" value={bridgeBenefit} onChange={(e) => setBridgeBenefit(e.target.value)} placeholder={t("Key Benefit", "יתרון מרכזי...")} className="input-dark" style={{ fontSize: 13.5, height: 42 }} />
+              </div>
+              <div className="aff-cards-grid">
+                {prompts.map((pr) => {
+                  const locked = pr.is_pro_only && !effectivePro;
+                  const compiled = (isHe ? pr.prompt_template_he : pr.prompt_template_en).replace(/\{\{PRODUCT_TITLE\}\}/g, bridgeProduct || t("[Product]", "[שם המוצר]")).replace(/\{\{PRICE\}\}/g, bridgePrice || t("[Price]", "[מחיר]")).replace(/\{\{BENEFIT\}\}/g, bridgeBenefit || t("[Benefit]", "[יתרון מרכזי]"));
+                  return (
+                    <div key={pr.id} style={{ padding: 16, borderRadius: 12, background: "#0b0f17", border: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                      <div>
+                        <span className="badge-pill" style={{ fontSize: 10.5, background: "rgba(151, 117, 250, 0.16)", color: "#9775fa", marginBottom: 8 }}>{pr.tool_name}</span>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: "#f8fafc", marginBottom: 6 }}>{isHe ? pr.title_he : pr.title_en}</div>
+                        <div style={{ fontSize: 13, color: "#cbd5e1", lineHeight: 1.6 }}>{locked ? t("Upgrade to Affiliate Pro to unlock.", "שדרג למנוי מקצועי לפתיחת פרומפט זה.") : compiled}</div>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                      {locked ? <button type="button" onClick={() => setProModalOpen(true)} className="btn-primary" style={{ height: 38, fontSize: 12, background: "#fcc419", color: "#0b0f17" }}><Lock size={13} /> {t("Unlock Pro", "שדרג למקצועי")}</button> : (
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <button type="button" onClick={() => { navigator.clipboard?.writeText(compiled); notify(t("Prompt copied!", "הפרומפט הועתק!")); }} className="btn-primary" style={{ flex: 1, height: 38, fontSize: 12.5 }}><Copy size={13} /> {t("Copy", "העתק")}</button>
+                          <a href={pr.tool_url} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ height: 38, padding: "0 14px", fontSize: 12.5 }}><ExternalLink size={13} /> {t("Open", "פתח")}</a>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
+
+          {stage4Tab === "growth" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+              <Affiliate360GrowthGuide links={links} clicks={clicks} originUrl={originUrl} isHe={isHe} onNotify={notify} />
+              <ReferralRewardCard referralCode={referralCode} isHe={isHe} />
+              <KarmaLedgerPanel karma={karma} boostCredits={boostCredits} isHe={isHe} />
+              <details className="aff-card" style={{ padding: 18 }}>
+                <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 800, color: "#94a3b8" }}>{t("Advanced Traffic & Business Tools (Pro)", "כלים מתקדמים לניהול תנועה ועסקים (למתקדמים)")}</summary>
+                <div style={{ marginTop: 16 }}><BusinessExitAndTrafficOS userId={userId} links={links} accounts={accounts} originUrl={originUrl} isHe={isHe} onNotify={notify} /></div>
+              </details>
+            </div>
+          )}
         </div>
       )}
-
-      <Link360Drawer link={active360Link} network={networks.find((n) => n.slug === active360Link?.network_slug)} clicks={clicks} boostCredits={boostCredits} onClose={() => setActive360Link(null)} onUpdated={() => reloadHub(userId)} onNotify={notify} />
+<Link360Drawer link={active360Link} network={networks.find((n) => n.slug === active360Link?.network_slug)} clicks={clicks} boostCredits={boostCredits} onClose={() => setActive360Link(null)} onUpdated={() => reloadHub(userId)} onNotify={notify} />
       <CustomNetworkModal isOpen={customNetOpen} onClose={() => setCustomNetOpen(false)} userId={userId} onCreated={() => reloadHub(userId)} onNotify={notify} />
       <AffiliateMonetizationModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} userId={userId} defaultEmail={userEmail} onNotify={notify} />
       <SmartLinkQrModal link={qrLink} originUrl={originUrl} isPro={effectivePro} isHe={isHe} onClose={() => setQrLink(null)} onUpgradePro={() => setProModalOpen(true)} onNotify={notify} />
