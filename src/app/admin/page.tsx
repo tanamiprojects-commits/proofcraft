@@ -1,9 +1,11 @@
 "use client";
+import AdminAffiliateGovernance from "@/components/admin/AdminAffiliateGovernance";
 import React, { useEffect, useState } from "react";
 import {
   Shield, Users, AlertTriangle, Ban, CheckCircle2, Award, MessageSquare,
   DollarSign, Megaphone, Trash2, Pin, Send, Sparkles, Search, Globe, Activity
-} from "lucide-react";
+, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useStudioLang } from "@/lib/i18n-engine";
 import EcosystemCommandCenter from "@/components/EcosystemCommandCenter";
@@ -85,7 +87,7 @@ const GLOBAL_WARNING_TEMPLATES = [
 export default function AdminCommandCenterPage() {
   const { isHe, dir, t } = useStudioLang();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
-  const [activeTab, setActiveTab] = useState<"pages" | "queue" | "ecosystem" | "users" | "support" | "feed" | "tracks" | "broadcast">("pages");
+  const [activeTab, setActiveTab] = useState<"pages" | "queue" | "ecosystem" | "users" | "support" | "feed" | "tracks" | "broadcast" | "affiliate">("pages");
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [userSearch, setUserSearch] = useState("");
   const [userSegment, setUserSegment] = useState<"all" | "verified" | "unverified" | "paid" | "banned">("all");
@@ -334,6 +336,28 @@ export default function AdminCommandCenterPage() {
           </button>
         ))}
       </div>
+            {/* קישור מקצועי לדף ניהול ה-Affiliate */}
+      <Link href="/admin/affiliate-governance" style={{ textDecoration: 'none', display: 'block', marginBottom: 20 }}>
+        <div style={{
+          padding: '14px 20px', borderRadius: 12,
+          background: 'linear-gradient(90deg, rgba(56,189,248,0.1), rgba(151,117,250,0.1))',
+          border: '1px solid rgba(56,189,248,0.3)', display: 'flex',
+          justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer',
+          boxShadow: '0 4px 20px rgba(56,189,248,0.05)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ padding: 8, borderRadius: 8, background: 'rgba(56,189,248,0.15)', display: 'flex' }}>
+              <ShieldCheck color="#38bdf8" size={20} />
+            </div>
+            <div>
+              <div style={{ color: '#f8fafc', fontWeight: 900, fontSize: 14 }}>מרכז השליטה ב-Affiliate (Live)</div>
+              <div style={{ color: '#94a3b8', fontSize: 12 }}>ניהול מכסות, מחירים, טלמטריית Paywall ומנוע ההרשאות</div>
+            </div>
+          </div>
+          <div className="btn-primary" style={{ padding: '6px 16px', fontSize: 12, background: '#38bdf8', color: '#0b0f17', fontWeight: 800 }}>כניסה לניהול ←</div>
+        </div>
+      </Link>
+
       {activeTab === "pages" && (
         <AdminPageControlMatrix onNotify={showMsg} />
       )}
@@ -453,8 +477,15 @@ export default function AdminCommandCenterPage() {
         </div>
       )}
 
+            {activeTab === "affiliate" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          
+        </div>
+      )}
+
       {activeTab === "broadcast" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          
           <AdminDiagnosticsSuite />
           <AdminFeedStudioManager onNotify={showMsg} />
           <AdminSponsoredSlotCard onNotify={showMsg} />

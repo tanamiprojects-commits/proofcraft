@@ -9,6 +9,7 @@ import {
 import { supabase, ADMIN_EMAIL } from "@/lib/supabase";
 import { useStudioLang } from "@/lib/i18n-engine";
 import { sanitizePlainText } from "@/lib/security-utils";
+import { logPaywallEvent, PaywallReason } from "@/lib/paywall-telemetry";
 import {
   AffClick, AffKarmaEntry, AffLink, AffNetwork, AffPromptItem, AffUserAccount,
   buildMultiChannelAdCopy, CORE_AFF_NETWORKS, fetchAffiliateHubState, generateSmartSlug
@@ -92,15 +93,72 @@ export default function AffiliateIncomeHubPage() {
   const [bridgePrice, setBridgePrice] = useState("");
   const [bridgeBenefit, setBridgeBenefit] = useState("");
   const [proModalOpen, setProModalOpen] = useState(false);
+  const [adminPreviewStage, setAdminPreviewStage] = useState<number | null>(null);
+  const [streakDays, setStreakDays] = useState(0);
   const isAdmin = Boolean(userEmail && userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase());
-  const effectivePro = isAdmin || isPro;
+  const realEffectivePro = isAdmin || isPro;
+  const effectivePro = adminPreviewStage !== null && isAdmin ? false : realEffectivePro;
   const [customNetOpen, setCustomNetOpen] = useState(false);
+  const [govRules, setGovRules] = useState<{ freeLinksLimit: number; progressiveUnlockEnabled: boolean }>({ freeLinksLimit: 3, progressiveUnlockEnabled: true });
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await supabase.from("site_settings").select("value").eq("key", "affiliate_governance_rules").maybeSingle();
+        if (data?.value) {
+          const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+          setGovRules((prev) => ({ ...prev, ...parsed }));
+        }
+      } catch {}
+    })();
+  }, []);
+
+  // Realtime: admin changes governance → all connected users see them live
+  useEffect(() => {
+    const channel = supabase
+      .channel("affiliate-gov-live")
+      .on("postgres_changes" as any,
+        { event: "*", schema: "public", table: "site_settings", filter: "key=eq.affiliate_governance_rules" } as any,
+        (payload: any) => {
+          try {
+            const raw = payload?.new?.value;
+            if (raw) {
+              const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+              setGovRules((prev) => ({ ...prev, ...parsed }));
+            }
+          } catch {}
+        })
+      .subscribe();
+    return () => { try { supabase.removeChannel(channel); } catch {} };
+  }, []);
+
+  const logPaywall = (reason: PaywallReason, stageOverride?: number) => {
+    logPaywallEvent({
+      supabase,
+      userId,
+      reason,
+      stage: stageOverride ?? activeStage,
+      metadata: { linksCount: links.length, freeLimit: govRules.freeLinksLimit, effectivePro },
+    });
+  };
   const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(""), 3600); };
   const focusElement = (el: HTMLElement | null) => {
     if (!el) return;
     setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 70);
   };
+  const unlockedStage: 1 | 2 | 3 | 4 = adminPreviewStage !== null && isAdmin
+    ? (Math.max(1, Math.min(4, adminPreviewStage)) as 1 | 2 | 3 | 4)
+    : (isAdmin || effectivePro || !govRules.progressiveUnlockEnabled)
+      ? 4
+      : (links.length >= 1 ? 4 : (accounts.length >= 1 ? 3 : 2));
+  const nextMission = unlockedStage === 3
+    ? { stage: 3 as const, color: "#9775fa", bg: "rgba(151,117,250,0.15)", border: "rgba(151,117,250,0.4)", glow: "rgba(151,117,250,0.15)",
+        he: "צור את הקישור החכם הראשון שלך", en: "Create your first smart link",
+        ctaHe: "צור קישור", ctaEn: "Create Link" }
+    : { stage: 2 as const, color: "#fcc419", bg: "rgba(252,196,25,0.15)", border: "rgba(252,196,25,0.4)", glow: "rgba(252,196,25,0.15)",
+        he: "אמת את מזהה השותף שלך", en: "Verify your partner ID",
+        ctaHe: "אמת עכשיו", ctaEn: "Verify Now" };
   const goToStage = (stage: 1 | 2 | 3 | 4) => {
+    if (stage > unlockedStage) { logPaywall("stage_locked", stage); setProModalOpen(true); return; }
     setActiveStage(stage);
     setTimeout(() => {
       focusElement(stageAreaRef.current);
@@ -108,6 +166,65 @@ export default function AffiliateIncomeHubPage() {
     }, 60);
   };
   const switchStage3 = (v: "links" | "workbench" | "bank" | "health") => { setStage3View(v); focusElement(stage3PanelRef.current); };
+  const prevLinksCountRef = useRef(0);
+  const prevUnlockedStageRef = useRef<number>(2);
+  const [celebrationActive, setCelebrationActive] = useState(false);
+  useEffect(() => {
+    if (!loading && prevLinksCountRef.current > 0 && links.length > prevLinksCountRef.current && !effectivePro && links.length > govRules.freeLinksLimit) { logPaywall("link_quota_reactive"); setProModalOpen(true);
+    }
+    prevLinksCountRef.current = links.length;
+  }, [links.length, effectivePro, govRules.freeLinksLimit, loading]);
+
+  useEffect(() => {
+    const wasLess = prevUnlockedStageRef.current < 4;
+    prevUnlockedStageRef.current = unlockedStage;
+    if (!wasLess || unlockedStage !== 4 || effectivePro) return;
+    setCelebrationActive(true);
+    const timer = setTimeout(() => setCelebrationActive(false), 4500);
+    return () => clearTimeout(timer);
+  }, [unlockedStage, effectivePro]);
+
+  useEffect(() => {
+    if (!userId || loading) return;
+    (async () => {
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        const { data: pr } = await supabase.from("profiles").select("streak_days, last_active_date, affiliate_boost_credits").eq("id", userId).maybeSingle();
+        const last = (pr as any)?.last_active_date as string | null | undefined;
+        const curr = Number((pr as any)?.streak_days || 0);
+        if (last === today) { setStreakDays(curr); return; }
+        
+        const next = last === yest ? curr + 1 : 1;
+        let rewardGiven = false;
+        let newCredits = Number((pr as any)?.affiliate_boost_credits || 10);
+        
+        // Grant reward every 7 days
+        if (next > 0 && next % 7 === 0) {
+          newCredits += 10;
+          rewardGiven = true;
+          await supabase.from("aff_karma_ledger").insert({
+            user_id: userId,
+            action_type: "streak_7_day_reward",
+            credits_delta: 10,
+            description_en: "7-Day Streak Reward (+10 Boost Credits)",
+            description_he: "פרס רצף 7 ימים (+10 נקודות חיזוק)"
+          });
+        }
+
+        await supabase.from("profiles").update({ 
+          streak_days: next, 
+          last_active_date: today,
+          ...(rewardGiven ? { affiliate_boost_credits: newCredits } : {})
+        }).eq("id", userId);
+        
+        setStreakDays(next); if (rewardGiven) { notify(isHe ? "🔥 רצף 7 ימים! קיבלת 10 נקודות חיזוק!" : "🔥 7-Day Streak! You earned 10 Boost Credits!"); }
+        if (rewardGiven) {
+          notify(isHe ? "🔥 רצף 7 ימים! קיבלת 10 נקודות חיזוק!" : "🔥 7-Day Streak! You earned 10 Boost Credits!");
+        }
+      } catch {}
+    })();
+  }, [userId, loading]);
 
   const reloadHub = async (uid: string | null) => {
     const st = await fetchAffiliateHubState(uid);
@@ -178,7 +295,7 @@ export default function AffiliateIncomeHubPage() {
   const handleCreateSmartLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) return notify(t("Sign in to create smart links.", "התחבר כדי ליצור קישורים חכמים."));
-    if (!effectivePro && links.length >= 3) { setProModalOpen(true); return; }
+    if (!effectivePro && links.length >= govRules.freeLinksLimit) { logPaywall("link_quota"); setProModalOpen(true); return; }
     const cleanTitle = sanitizePlainText(newTitle, 110);
     const cleanUrl = newUrl.trim();
     if (cleanTitle.length < 4 || !cleanUrl.startsWith("https://")) return notify(t("Enter a valid product title and HTTPS link.", "נא להזין כותרת מוצר תקינה וקישור HTTPS מאובטח."));
@@ -204,7 +321,7 @@ export default function AffiliateIncomeHubPage() {
 
   const handleCloneLink = async (src: AffLink) => {
     if (!userId) return notify(t("Sign in to clone smart links.", "התחבר כדי לשכפל קישורים חכמים."));
-    if (!effectivePro && links.length >= 3) { setProModalOpen(true); return; }
+    if (!effectivePro && links.length >= govRules.freeLinksLimit) { logPaywall("link_quota"); setProModalOpen(true); return; }
     const variantTitle = sanitizePlainText(`${src.product_title} (גרסה ב)`, 110);
     const slug = generateSmartSlug(`${src.slug}-ab-${Date.now().toString(36).slice(-3)}`);
     const origin = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
@@ -265,6 +382,35 @@ export default function AffiliateIncomeHubPage() {
   const totalClicks = links.reduce((sum, l) => sum + (l.click_count || 0), 0);
   const originUrl = typeof window !== "undefined" ? window.location.origin : "https://tanami360.com";
 
+  if (!loading && !userId) {
+    return (
+      <div dir={dir} style={{ minHeight: "100vh", padding: "40px 20px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "linear-gradient(160deg, #0b0f17 0%, #131a26 100%)", color: "#f8fafc" }}>
+        <div style={{ maxWidth: 560, textAlign: "center" }}>
+          <div style={{ fontSize: 52, marginBottom: 16 }}>🚀</div>
+          <h1 style={{ fontSize: 30, fontWeight: 900, marginBottom: 12, background: "linear-gradient(90deg, #38bdf8, #51cf66)", WebkitBackgroundClip: "text", color: "transparent" }}>{t("Turn Your Deals Into Income", "הפוך את הדילים שלך להכנסה")}</h1>
+          <p style={{ fontSize: 15, color: "#94a3b8", marginBottom: 28 }}>{t("3 simple steps. Zero experience needed. Start earning today.", "3 צעדים פשוטים. בלי ניסיון. תתחיל להרוויח היום.")}</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 28, textAlign: isHe ? "right" : "left" }}>
+            <div style={{ padding: 14, borderRadius: 14, background: "rgba(56,189,248,0.1)", border: "1px solid rgba(56,189,248,0.3)", display: "flex", gap: 12, alignItems: "center" }}>
+              <span style={{ fontSize: 24 }}>1️⃣</span>
+              <div><strong style={{ color: "#38bdf8", display: "block", marginBottom: 2 }}>{t("Pick a product", "בחר מוצר")}</strong><span style={{ fontSize: 12.5, color: "#94a3b8" }}>{t("Choose from verified networks with instant approval", "בחר מרשתות מאומתות עם אישור מיידי")}</span></div>
+            </div>
+            <div style={{ padding: 14, borderRadius: 14, background: "rgba(81,207,102,0.1)", border: "1px solid rgba(81,207,102,0.3)", display: "flex", gap: 12, alignItems: "center" }}>
+              <span style={{ fontSize: 24 }}>2️⃣</span>
+              <div><strong style={{ color: "#51cf66", display: "block", marginBottom: 2 }}>{t("Get your smart link", "קבל קישור חכם")}</strong><span style={{ fontSize: 12.5, color: "#94a3b8" }}>{t("Auto-generated tracking links, ready to share", "קישורי מעקב אוטומטיים, מוכנים לשיתוף")}</span></div>
+            </div>
+            <div style={{ padding: 14, borderRadius: 14, background: "rgba(251,191,36,0.1)", border: "1px solid rgba(251,191,36,0.3)", display: "flex", gap: 12, alignItems: "center" }}>
+              <span style={{ fontSize: 24 }}>3️⃣</span>
+              <div><strong style={{ color: "#fbbf24", display: "block", marginBottom: 2 }}>{t("Share & earn", "שתף והרווח")}</strong><span style={{ fontSize: 12.5, color: "#94a3b8" }}>{t("WhatsApp, TikTok, Instagram — get paid for clicks", "וואטסאפ, טיקטוק, אינסטגרם — תקבל תשלום על קליקים")}</span></div>
+            </div>
+          </div>
+          <a href="/auth?redirect=/affiliate" className="btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 52, padding: "0 32px", fontSize: 16, fontWeight: 900, borderRadius: 14, textDecoration: "none" }}>
+            {t("Start Free in 30 Seconds", "התחל בחינם תוך 30 שניות")} <ArrowIcon size={18} />
+          </a>
+          <div style={{ marginTop: 20, fontSize: 11.5, color: "#64748b" }}>{t("No credit card required · Free forever tier", "ללא כרטיס אשראי · מסלול חינמי לתמיד")}</div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div dir={dir} style={{ textAlign: isHe ? "right" : "left", paddingBottom: 88, background: "#0b0f17", color: "#f8fafc" }}>
       <style>{`
@@ -363,11 +509,12 @@ export default function AffiliateIncomeHubPage() {
           ].map((st) => {
             const Icon = st.icon;
             const active = activeStage === st.id;
+            const locked = st.id > unlockedStage;
             return (
               <button key={st.id} type="button" onClick={() => goToStage(st.id)} style={{ padding: "12px 14px", borderRadius: 14, border: active ? "1.5px solid #51cf66" : "1px solid rgba(255,255,255,0.1)", background: active ? "rgba(81, 207, 102, 0.14)" : "#131a26", textAlign: isHe ? "right" : "left", cursor: "pointer", display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                   <span style={{ fontSize: 12.5, fontWeight: 900, color: active ? "#51cf66" : "#f8fafc", display: "flex", alignItems: "center", gap: 6 }}><Icon size={15} /> {st.label}</span>
-                  <span style={{ fontSize: 10.5, fontWeight: 900, color: active ? "#51cf66" : "#64748b" }}>{st.step}</span>
+                  <span style={{ fontSize: 10.5, fontWeight: 900, color: active ? "#51cf66" : "#64748b" }}>{locked ? "🔒" : st.step}</span>
                 </div>
                 <span style={{ fontSize: 11.5, color: active ? "#bbf7d0" : "#94a3b8" }}>{st.sub}</span>
               </button>
@@ -375,13 +522,86 @@ export default function AffiliateIncomeHubPage() {
           })}
         </div>
       </div>
+      {isAdmin && (
+        <div style={{ position: "sticky", top: 0, zIndex: 100, padding: "8px 12px", background: adminPreviewStage !== null ? "rgba(252,196,25,0.92)" : "rgba(56,189,248,0.85)", color: "#0b0f17", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, borderRadius: 8, marginBottom: 12, fontSize: 12, fontWeight: 800 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <Flame size={14} />
+            {adminPreviewStage !== null
+              ? t(`Previewing as new user — Stage ${adminPreviewStage}/4 (UI only, data unchanged)`, `תצוגה מקדימה כמשתמש חדש — שלב ${adminPreviewStage}/4 (UI בלבד, נתונים ללא שינוי)`)
+              : t("Admin QA: preview as new user", "כלי אדמין: תצוגה מקדימה כמשתמש חדש")}
+          </span>
+          <div style={{ display: "flex", gap: 4 }}>
+            {[1, 2, 3, 4].map((s) => (
+              <button key={s} type="button" onClick={() => setAdminPreviewStage(s)} style={{ padding: "3px 9px", borderRadius: 4, border: "none", background: adminPreviewStage === s ? "#0b0f17" : "rgba(11,15,23,0.35)", color: adminPreviewStage === s ? "#fcc419" : "#0b0f17", fontSize: 11, fontWeight: 900, cursor: "pointer" }}>
+                S{s}
+              </button>
+            ))}
+            {adminPreviewStage !== null && (
+              <button type="button" onClick={() => setAdminPreviewStage(null)} style={{ padding: "3px 10px", borderRadius: 4, border: "none", background: "#0b0f17", color: "#f8fafc", fontSize: 11, fontWeight: 900, cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}>
+                <X size={11} /> {t("Exit", "יציאה")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {userId && streakDays > 0 && (
+        <div style={{ display: "flex", gap: 6, marginBottom: 8, alignItems: "center" }}>
+          <span style={{ fontSize: 11, fontWeight: 800, color: "#fbbf24", display: "flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 20, background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.3)" }}>
+            <Flame size={12} /> {t(`${streakDays} day streak`, `רצף ${streakDays} ימים`)}
+          </span>
+        </div>
+      )}
+      {!effectivePro && govRules.progressiveUnlockEnabled && unlockedStage < 4 && (
+        <div style={{ marginBottom: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+            <div style={{ flex: 1, display: "flex", gap: 4, height: 10, borderRadius: 5, overflow: "hidden", background: "rgba(255,255,255,0.06)" }}>
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} style={{
+                  flex: 1,
+                  background: unlockedStage >= n ? "linear-gradient(90deg, #38bdf8, #51cf66)" : "rgba(100,116,139,0.3)",
+                  transition: "background 0.6s ease",
+                  boxShadow: unlockedStage >= n ? "0 0 8px rgba(81,207,102,0.4)" : "none",
+                }} />
+              ))}
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 900, color: "#51cf66", minWidth: 44, textAlign: "end" }}>
+              {unlockedStage}/4
+            </div>
+          </div>
+          <div style={{
+            padding: "14px 18px",
+            borderRadius: 14,
+            background: `linear-gradient(135deg, ${nextMission.bg} 0%, rgba(15,23,42,0.92) 100%)`,
+            border: `1px solid ${nextMission.border}`,
+            display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10,
+            boxShadow: `0 0 24px ${nextMission.glow}`,
+          }}>
+            <div>
+              <div style={{ fontSize: 10.5, fontWeight: 800, color: nextMission.color, letterSpacing: 1.2, marginBottom: 2 }}>
+                {t("NEXT MISSION", "המשימה הבאה")}
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 900, color: "#f8fafc" }}>
+                {isHe ? nextMission.he : nextMission.en}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => goToStage(nextMission.stage)}
+              className="btn-primary"
+              style={{ width: "auto", height: 38, padding: "0 18px", fontSize: 12.5, fontWeight: 900, background: nextMission.color, color: "#0b0f17" }}
+            >
+              <Flame size={14} /> {isHe ? nextMission.ctaHe : nextMission.ctaEn}
+            </button>
+          </div>
+        </div>
+      )}
       {activeStage === 1 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="aff-card" style={{ padding: 16, border: "1px solid rgba(36, 129, 204, 0.35)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <strong style={{ fontSize: 13.5, color: "#60a5fa" }}>{t("Step 1 — Pick Your Starting Platform:", "שלב 1 — בחר פלטפורמה להתחלה (או הוסף פלטפורמה משלך):")}</strong>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" onClick={() => setCustomNetOpen(true)} className="btn-primary" style={{ width: "auto", height: 36, padding: "0 14px", fontSize: 12, background: "#2481cc", color: "#fff" }}><Plus size={13} /> {t("Add Custom Platform", "הוסף פלטפורמה חיצונית")}</button>
-              {!effectivePro && <button type="button" onClick={() => setProModalOpen(true)} className="btn-primary" style={{ width: "auto", height: 36, padding: "0 14px", fontSize: 12, background: "#fcc419", color: "#0b0f17" }}><Sparkles size={13} /> {t("Upgrade Pro", "שדרוג למנוי מקצועי")}</button>}
+              {!effectivePro && <button type="button" onClick={() => { logPaywall("manual_upgrade"); setProModalOpen(true); }} className="btn-primary" style={{ width: "auto", height: 36, padding: "0 14px", fontSize: 12, background: "#fcc419", color: "#0b0f17" }}><Sparkles size={13} /> {t("Upgrade Pro", "שדרוג למנוי מקצועי")}</button>}
             </div>
           </div>
           <div className="aff-cards-grid">
@@ -592,7 +812,7 @@ export default function AffiliateIncomeHubPage() {
                         <div style={{ fontSize: 15, fontWeight: 800, color: "#f8fafc", marginBottom: 6 }}>{isHe ? pr.title_he : pr.title_en}</div>
                         <div style={{ fontSize: 13, color: "#cbd5e1", lineHeight: 1.6 }}>{locked ? t("Upgrade to Affiliate Pro to unlock.", "שדרג למנוי מקצועי לפתיחת פרומפט זה.") : compiled}</div>
                       </div>
-                      {locked ? <button type="button" onClick={() => setProModalOpen(true)} className="btn-primary" style={{ height: 38, fontSize: 12, background: "#fcc419", color: "#0b0f17" }}><Lock size={13} /> {t("Unlock Pro", "שדרג למקצועי")}</button> : (
+                      {locked ? <button type="button" onClick={() => { logPaywall("prompt_pro"); setProModalOpen(true); }} className="btn-primary" style={{ height: 38, fontSize: 12, background: "#fcc419", color: "#0b0f17" }}><Lock size={13} /> {t("Unlock Pro", "שדרג למקצועי")}</button> : (
                         <div style={{ display: "flex", gap: 8 }}>
                           <button type="button" onClick={() => { navigator.clipboard?.writeText(compiled); notify(t("Prompt copied!", "הפרומפט הועתק!")); }} className="btn-primary" style={{ flex: 1, height: 38, fontSize: 12.5 }}><Copy size={13} /> {t("Copy", "העתק")}</button>
                           <a href={pr.tool_url} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ height: 38, padding: "0 14px", fontSize: 12.5 }}><ExternalLink size={13} /> {t("Open", "פתח")}</a>
@@ -620,8 +840,29 @@ export default function AffiliateIncomeHubPage() {
       )}
 <Link360Drawer link={active360Link} network={networks.find((n) => n.slug === active360Link?.network_slug)} clicks={clicks} boostCredits={boostCredits} onClose={() => setActive360Link(null)} onUpdated={() => reloadHub(userId)} onNotify={notify} />
       <CustomNetworkModal isOpen={customNetOpen} onClose={() => setCustomNetOpen(false)} userId={userId} onCreated={() => reloadHub(userId)} onNotify={notify} />
+      {celebrationActive && (
+        <div style={{
+          position: "fixed", inset: 0, zIndex: 200, pointerEvents: "none",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: "radial-gradient(circle at center, rgba(81,207,102,0.18) 0%, transparent 70%)",
+        }}>
+          <div style={{
+            padding: "28px 52px", borderRadius: 24,
+            background: "linear-gradient(135deg, #51cf66 0%, #38bdf8 100%)",
+            color: "#0b0f17", textAlign: "center",
+            boxShadow: "0 20px 80px rgba(81,207,102,0.6), 0 0 120px rgba(56,189,248,0.4)",
+          }}>
+            <div style={{ fontSize: 20, fontWeight: 900, marginBottom: 6, letterSpacing: 1 }}>
+              {t("ALL STAGES UNLOCKED", "כל השלבים נפתחו")}
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85 }}>
+              {t("You are now in full distribution mode.", "אתה עכשיו במצב הפצה בעוצמה מלאה.")}
+            </div>
+          </div>
+        </div>
+      )}
       <AffiliateMonetizationModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} userId={userId} defaultEmail={userEmail} onNotify={notify} />
-      <SmartLinkQrModal link={qrLink} originUrl={originUrl} isPro={effectivePro} isHe={isHe} onClose={() => setQrLink(null)} onUpgradePro={() => setProModalOpen(true)} onNotify={notify} />
+      <SmartLinkQrModal link={qrLink} originUrl={originUrl} isPro={effectivePro} isHe={isHe} onClose={() => setQrLink(null)} onUpgradePro={() => { logPaywall("qr_pro"); setProModalOpen(true); }} onNotify={notify} />
 
       <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 80, background: "rgba(11, 15, 23, 0.96)", backdropFilter: "blur(10px)", borderTop: "1px solid rgba(151, 117, 250, 0.35)", padding: "10px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <div style={{ fontSize: 12.5, fontWeight: 800, color: "#e2e8f0" }}>

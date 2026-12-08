@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Sparkles, CheckCircle2, Flame, Layers, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useStudioLang } from "@/lib/i18n-engine";
@@ -23,6 +23,15 @@ export default function AffiliateMonetizationModal({
   const [email, setEmail] = useState(defaultEmail);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [govPricing, setGovPricing] = useState<{ proPriceDisplayUsd?: number; proPriceDisplayIls?: number; proPromoBanner?: string } | null>(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await supabase.from("site_settings").select("value").eq("key", "affiliate_governance_rules").maybeSingle();
+        if (data?.value) setGovPricing(typeof data.value === "string" ? JSON.parse(data.value) : data.value);
+      } catch {}
+    })();
+  }, []);
 
   const packages = [
     {
@@ -61,7 +70,17 @@ export default function AffiliateMonetizationModal({
     },
   ];
 
-  const activePkg = packages.find((p) => p.id === selectedPkg) || packages.at(0)!;
+  const packagesLive = packages.map((p) =>
+    p.id === "affiliate_pro"
+      ? {
+          ...p,
+          priceUsd: govPricing?.proPriceDisplayUsd ?? p.priceUsd,
+          priceIls: govPricing?.proPriceDisplayIls ?? p.priceIls,
+          badge: (govPricing?.proPromoBanner && govPricing.proPromoBanner.trim()) || p.badge,
+        }
+      : p
+  );
+  const activePkg = packagesLive.find((p) => p.id === selectedPkg) || packagesLive.at(0)!;
 
   const handleLockOffer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,7 +116,7 @@ export default function AffiliateMonetizationModal({
           </div>
         ) : (
           <form onSubmit={handleLockOffer} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {packages.map((pkg) => {
+            {packagesLive.map((pkg) => {
               const active = selectedPkg === pkg.id;
               return (
                 <div key={pkg.id} onClick={() => setSelectedPkg(pkg.id)} style={{ padding: 12, borderRadius: 12, cursor: "pointer", background: active ? "rgba(56,189,248,0.14)" : "#0a0b0e", border: `1px solid ${active ? "#38bdf8" : "rgba(255,255,255,0.08)"}` }}>
