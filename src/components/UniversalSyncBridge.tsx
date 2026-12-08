@@ -54,7 +54,7 @@ export default function UniversalSyncBridge({ isHe, isAdmin = false }: Props) {
     { href: "/workspace", label: isHe ? "סטודיו" : "Studio", icon: Briefcase },
     { href: "/affiliate", label: isHe ? "שותפים" : "Affiliate Hub", icon: Link2 },
     { href: "/creators", label: isHe ? "יוצרים" : "Creators", icon: Users },
-    { href: "/feed", label: isHe ? "פיד" : "Feed", icon: Flame },
+    { href: "/feed", label: isHe ? "עדכונים ודילים" : "Deals & Updates", icon: Flame },
     ...(isAdmin ? [{ href: "/admin", label: isHe ? "ניהול" : "Admin", icon: Shield }] : []),
   ];
 
