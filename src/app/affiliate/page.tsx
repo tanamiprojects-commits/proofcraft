@@ -197,8 +197,8 @@ export default function AffiliateIncomeHubPage() {
     setBridgeProduct(cleanTitle); setBridgePrice(newPrice); setBridgeBenefit(newSummary);
     setNewTitle(""); setNewUrl(""); setNewPrice(""); setNewSummary("");
     await reloadHub(userId);
-    notify(t("Smart Link created & synced to Admin!", "הקישור החכם נוצר וסונכרן לאדמין! פותח תחנה 4."));
-    goToStage(4);
+    notify(t("Smart Link created! Ready to add another link or go to Distribution.", "הקישור החכם נוצר ונשמר! אפשר ליצור קישור נוסף או לעבור להפצה."));
+    titleInputRef.current?.focus();
   };
 
   const handleCloneLink = async (src: AffLink) => {
@@ -496,7 +496,7 @@ export default function AffiliateIncomeHubPage() {
               <input type="text" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} placeholder={t("Price ($29 / ₪99)", "מחיר מבצע")} className="input-dark" style={{ fontSize: 13 }} />
               <input type="url" dir="ltr" required value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://..." className="input-dark" style={{ fontSize: 13, textAlign: "left" }} />
               <input type="text" value={newSummary} onChange={(e) => setNewSummary(e.target.value)} placeholder={t("Key selling benefit", "יתרון מרכזי למחולל המודעות")} className="input-dark" style={{ fontSize: 13 }} />
-              <button type="submit" className="btn-primary" style={{ height: 42, fontSize: 13 }}><Sparkles size={14} /> {t("Create Link & Go to Stage 4", "צור קישור והמשך להפצה (תחנה 4)")}</button>
+              <button type="submit" className="btn-primary" style={{ height: 42, fontSize: 13 }}><Sparkles size={14} /> {t("Create Smart Link", "צור קישור חכם")}</button>
             </form>
           </div>
           <StarterStorefrontPack userId={userId} linksCount={links.length} isHe={isHe} onCreated={async (firstSlug) => { await reloadHub(userId); if (firstSlug) setAutoOpenSlug(firstSlug); setStarterBanner(true); focusElement(workspaceRef.current); }} onNotify={notify} />
@@ -602,7 +602,7 @@ export default function AffiliateIncomeHubPage() {
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {activeStage > 1 && <button type="button" onClick={() => goToStage((activeStage - 1) as 1 | 2 | 3 | 4)} className="btn-ghost" style={{ height: 34, padding: "0 12px", fontSize: 12 }}>{t("Back", "חזור")}</button>}
-          {activeStage < 4 && <button type="button" onClick={() => goToStage((activeStage + 1) as 1 | 2 | 3 | 4)} className="btn-primary" style={{ width: "auto", height: 34, padding: "0 14px", fontSize: 12, background: "#51cf66", color: "#0b0f17" }}>{t("Next Step", "המשך לשלב הבא")} <ArrowIcon size={13} /></button>}
+          {activeStage < 4 && <button type="button" onClick={() => goToStage((activeStage + 1) as 1 | 2 | 3 | 4)} className="btn-primary" style={{ width: "auto", height: 34, padding: "0 14px", fontSize: 12, background: "#51cf66", color: "#0b0f17" }}>{activeStage === 3 ? t("Go to Distribution (Stage 4)", "סיימתי ליצור · עבור להפצה") : t("Next Step", "המשך לשלב הבא")} <ArrowIcon size={13} /></button>}
         </div>
       </div>
     </div>
