@@ -241,7 +241,7 @@ export default function AffiliateCreatorWorkspace(props: Props) {
                 { label: isHe ? "בעלי חיים" : "Pet Supplies", q: "pet+dog+cat+toy" },
                 { label: isHe ? "תאורת לד" : "LED Lighting", q: "led+strip+desk+lamp" },
               ].map((n) => (
-                <a key={n.q} href={${ae}} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.12)", border: "1px solid rgba(252,196,25,0.35)", color: "#fef08a", padding: "5px 10px", borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>{n.label} ↗</a>
+                <a key={n.q} href={`${ae}${n.q}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.12)", border: "1px solid rgba(252,196,25,0.35)", color: "#fef08a", padding: "5px 10px", borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>{n.label} ↗</a>
               ))}
             </div>
           </div>
