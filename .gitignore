@@ -41,3 +41,9 @@ yarn-error.log*
 next-env.d.ts
 
 _backups/
+
+# Backup files (auto-generated, never push to git)
+*.bak
+*.bak-*
+_backup_*
+_tsconfig_backup_*
