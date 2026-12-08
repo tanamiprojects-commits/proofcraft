@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React from "react";
 import { AffClick, AffLink, AffNetwork, AffUserAccount } from "@/lib/affiliate-store";
 
 interface Props {
@@ -21,31 +21,33 @@ interface Props {
 
 export default function AffiliateCreatorWorkspace(props: Props) {
   const { isHe, userEmail, networks, accounts, links, clicks, publishedIds, originUrl, onJumpStage, onNewLinkForNet, onCopy, onPublishFeed, onOpen360, onOpenGuide } = props;
-  const [dailyClicks, setDailyClicks] = useState(40);
-  const [showSim, setShowSim] = useState(false);
-
   const verifiedAccounts = accounts.filter((a) => a.is_verified);
-  const totalClicks = links.reduce((sum, l) => sum + (Number(l.click_count) || 0), 0) || clicks.length;
-  const publishedCount = links.filter((l) => Boolean(publishedIds[l.id])).length;
-  const estMonthlyUsd = Math.round(dailyClicks * 30 * 0.04 * 6.5);
 
-  const nextStep = verifiedAccounts.length === 0
-    ? { titleHe: "שלב 1 מתוך 4: חבר רשת שותפים ראשונה (ללא עלות)", titleEn: "Step 1/4: Connect your first affiliate network", descHe: "בחר רשת מומלצת למתחילים כמו AliExpress (אישור מיידי תוך 2 דקות) כדי לקבל מזהה שותף שמזכה אותך בעמלות.", descEn: "Pick AliExpress for instant 2-minute approval and get your affiliate tracking ID.", btnHe: "בחר רשת והירשם כעת ←", btnEn: "Pick Network →", action: () => onJumpStage(1) }
-    : links.length === 0
-    ? { titleHe: "שלב 2 מתוך 4: צור את הקישור השיתופי הראשון שלך", titleEn: "Step 2/4: Create your first affiliate link", descHe: "מצא מוצר מבוקש ברשת שחיברת, העתק את הקישור שלו והדבק אותו כאן כדי ליצור דף דיל וקישור מעקב חכם.", descEn: "Find a trending product in your network and paste its URL here to build a smart deal page.", btnHe: "+ הוסף מוצר ראשון ←", btnEn: "+ Add First Product →", action: () => onJumpStage(3) }
-    : publishedCount === 0
-    ? { titleHe: "שלב 3 מתוך 4: פרסם את הדיל שלך לפיד הציבורי בחינם", titleEn: "Step 3/4: Publish your deal to the live feed", descHe: "יש לך קישור מוכן! לחץ על 'פרסם בפיד' ליד המוצר למטה כדי לחשוף אותו לגולשים ולהתחיל לצבור הקלקות.", descEn: "Click 'Publish' on your link below so visitors discover your deal immediately.", btnHe: "פרסם את המוצר הראשון עכשיו", btnEn: "Publish First Deal Now", action: () => onPublishFeed(links[0]) }
-    : { titleHe: "שלב 4 מתוך 4: הפץ ברשתות והגדל את תיק הנכסים שלך", titleEn: "Step 4/4: Distribute & scale your link portfolio", descHe: "העתק פוסט מכירה מוכן לוואטסאפ/פייסבוק או הוסף מוצרים נוספים לתיק כדי להכפיל את ההקלקות היומיות.", descEn: "Copy ready-made social posts or add more products to grow your daily traffic.", btnHe: "פתח משגר הפצה וקמפיינים ←", btnEn: "Open Campaign Launcher →", action: () => onJumpStage(4) };
+  return (
+    <section style={{ marginBottom: 22 }}>
+      <div style={{ background: "linear-gradient(145deg, rgba(36,129,204,0.16) 0%, rgba(19,26,38,0.98) 60%)", border: "1px solid rgba(56,189,248,0.35)", borderRadius: 22, padding: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+          <div>
+            <span style={{ fontSize: 11, fontWeight: 800, color: "#7dd3fc", background: "rgba(56,189,248,0.14)", padding: "4px 10px", borderRadius: 999 }}>
+              {isHe ? "המשרד האישי שלי · ניהול הכנסות מקישורים" : "MY CREATOR WORKSPACE"}
+            </span>
+            <h2 style={{ fontSize: 20, fontWeight: 900, color: "#f8fafc", margin: "6px 0 2px" }}>
+              {isHe ? "מרכז השליטה, הרשתות וחנות הדילים שלך" : "Your Networks, Links & Deal Storefront"}
+            </h2>
+            <p style={{ fontSize: 12.5, color: "#cbd5e1", margin: 0 }}>
+              {userEmail ? `${isHe ? "מחובר כ-" : "Signed in as "}${userEmail}` : (isHe ? "בצע כל שלב לפי הסדר: התחבר לרשת -> בחר מוצר -> שתף והרווח." : "Follow the steps: Connect network -> Pick product -> Share & earn.")}
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" onClick={onOpenGuide} style={{ background: "rgba(252,196,25,0.16)", border: "1px solid rgba(252,196,25,0.45)", color: "#fde047", padding: "8px 14px", borderRadius: 12, fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
+              {isHe ? "מדריך מלא למתחילים" : "Beginner Guide"}
+            </button>
+            <button type="button" onClick={() => onJumpStage(3)} style={{ background: "#16a34a", border: "none", color: "#fff", padding: "8px 16px", borderRadius: 12, fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
+              {isHe ? "+ הוסף קישור חדש" : "+ Add New Link"}
+            </button>
+          </div>
+        </div>
 
-  const exportCsv = () => {
-    const rows = [["Title", "Network", "Slug", "Clicks", "Published", "SmartURL"]];
-    links.forEach((l) => rows.push([`"${(l.product_title || l.slug).replace(/"/g, '""')}"`, l.network_slug, l.slug, String(l.click_count || 0), publishedIds[l.id] ? "Yes" : "No", `${originUrl}/go/${l.slug}`]));
-    const blob = new Blob(["\uFEFF" + rows.map((r) => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "my-affiliate-portfolio.csv";
-    a.click();
-  };
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginBottom: 18 }}>
           {verifiedAccounts.length > 0 ? verifiedAccounts.map((acc) => {
             const net = networks.find((n) => n.slug === acc.network_slug);
@@ -105,19 +107,12 @@ export default function AffiliateCreatorWorkspace(props: Props) {
                       <button type="button" onClick={() => onCopy(smartUrl)} style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f8fafc", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק" : "Copy"}</button>
                       <a href={`/affiliate/deal/${lk.slug}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.15)", border: "1px solid rgba(252,196,25,0.4)", color: "#fde047", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700 }}>{isHe ? "דף דיל ↗" : "Deal ↗"}</a>
                       <button type="button" onClick={() => onPublishFeed(lk)} style={{ background: isPub ? "rgba(81,207,102,0.18)" : "#16a34a", border: "none", color: "#fff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>{isPub ? (isHe ? "הקפץ" : "Boost") : (isHe ? "פרסם" : "Publish")}</button>
-                      <button type="button" onClick={() => onOpen360(lk)} style={{ background: "rgba(151,117,250,0.2)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>360°</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div style={{ textAlign: "center", padding: "14px 10px", color: "#94a3b8", fontSize: 13 }}>
-              {isHe ? "עדיין לא יצרת קישור שיתופי. לחץ על '+ קישור חדש' והדבק קישור מ-AliExpress או Amazon." : "No links yet. Click '+ New Link' to paste your first product link."}
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
+<button type="button" onClick={() => onOpen360(lk)} style={{ background: "rgba(151,117,250,0.2)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>360°
+);
+})}
+) : (
+<div style={{ textAlign: "center", padding: "14px 10px", color: "#94a3b8", fontSize: 13 }}>
+{isHe ? "עדיין לא יצרת קישור שיתופי. לחץ על '+ קישור חדש' והדבק קישור מ-AliExpress או Amazon." : "No links yet. Click '+ New Link' to paste your first product link."}
+)}
+);
 }
