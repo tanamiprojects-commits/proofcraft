@@ -12,7 +12,7 @@ import { useStudioLang } from "@/lib/i18n-engine";
 import { getStrategicTrackGuides } from "@/lib/plg-career-strategy";
 import FlagshipHomeStage from "@/components/FlagshipHomeStage";
 import HomeGoalRouter from "@/components/HomeGoalRouter";
-import StandaloneProductGrowthKit from "@/components/StandaloneProductGrowthKit";
+
 
 export default function HomePage() {
   const router = useRouter();
@@ -134,7 +134,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <StandaloneProductGrowthKit />
+      
 
       {/* Transparent Progression Tiers */}
       <section style={{ padding: "clamp(20px, 3.5vw, 32px)", borderRadius: 24, background: "#131a26", border: "1px solid rgba(255, 255, 255, 0.08)", marginBottom: 24 }}>
