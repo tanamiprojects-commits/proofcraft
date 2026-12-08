@@ -229,6 +229,32 @@ export default function AffiliateCreatorWorkspace(props: Props) {
             </div>
           )}
         </div>
+        <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+          <div style={{ background: "#131a26", border: "1px solid rgba(252,196,25,0.35)", borderRadius: 16, padding: 14 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 900, color: "#fde047", marginBottom: 6 }}>{isHe ? "🔥 5 נישות חמות למתחילים (חיפוש מוכן)" : "🔥 5 Winning Niches for Beginners"}</div>
+            <p style={{ fontSize: 11.5, color: "#94a3b8", margin: "0 0 10px" }}>{isHe ? "לחץ על קטגוריה לפתיחת המוצרים הנמכרים ביותר, העתק קישור והדבק למעלה:" : "Click a category to open top-selling items, copy a link, and paste above:"}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {[
+                { label: isHe ? "בית חכם" : "Smart Home", q: "smart+home+gadget" },
+                { label: isHe ? "אביזרים לרכב" : "Car Gadgets", q: "car+accessories+organizer" },
+                { label: isHe ? "אחסון וסדר" : "Home Storage", q: "kitchen+storage+organizer" },
+                { label: isHe ? "בעלי חיים" : "Pet Supplies", q: "pet+dog+cat+toy" },
+                { label: isHe ? "תאורת לד" : "LED Lighting", q: "led+strip+desk+lamp" },
+              ].map((n) => (
+                <a key={n.q} href={${ae}} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.12)", border: "1px solid rgba(252,196,25,0.35)", color: "#fef08a", padding: "5px 10px", borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>{n.label} ↗</a>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ background: "#131a26", border: "1px solid rgba(81,207,102,0.35)", borderRadius: 16, padding: 14 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 900, color: "#51cf66", marginBottom: 6 }}>{isHe ? "💳 איך מושכים את הרווחים לחשבון הבנק?" : "💳 How Do You Withdraw Earnings?"}</div>
+            <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 11.5, color: "#cbd5e1", lineHeight: 1.65 }}>
+              <li>{isHe ? "כל רכישה דרך הקישור נרשמת אוטומטית בחשבון הרשת שלך (AliExpress / Amazon)." : "Every purchase via your link is credited automatically in your network account."}</li>
+              <li>{isHe ? "בהגדרות התשלום ברשת מזינים פרטי העברה בנקאית (IBAN) או חשבון Payoneer." : "Add your bank IBAN or Payoneer details in the network payout settings."}</li>
+              <li>{isHe ? "מרגע שמגיעים לסף המינימום (כ-–), הכסף מועבר ישירות לחשבונך מדי חודש." : "Once you hit the ~– threshold, funds transfer monthly to your account."}</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   );
