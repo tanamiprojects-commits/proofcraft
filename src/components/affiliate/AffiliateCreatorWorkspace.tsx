@@ -35,15 +35,15 @@ export default function AffiliateCreatorWorkspace(props: Props) {
               {isHe ? "מרכז השליטה, הרשתות וחנות הדילים שלך" : "Your Networks, Links & Deal Storefront"}
             </h2>
             <p style={{ fontSize: 12.5, color: "#cbd5e1", margin: 0 }}>
-              {userEmail ? `${isHe ? "מחובר כ-" : "Signed in as "}${userEmail}` : (isHe ? "בצע כל שלב לפי הסדר: התחבר לרשת -> בחר מוצר -> שתף והרווח." : "Follow the steps: Connect network -> Pick product -> Share & earn.")}
+              {userEmail ? `${isHe ? "מחובר כ-" : "Signed in as "}${userEmail}` : (isHe ? "התחבר לרשת -> בחר מוצר -> שתף והרווח." : "Connect network -> Pick product -> Share & earn.")}
             </p>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" onClick={onOpenGuide} style={{ background: "rgba(252,196,25,0.16)", border: "1px solid rgba(252,196,25,0.45)", color: "#fde047", padding: "8px 14px", borderRadius: 12, fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
-              {isHe ? "מדריך מלא למתחילים" : "Beginner Guide"}
+              {isHe ? "מדריך למתחילים" : "Beginner Guide"}
             </button>
             <button type="button" onClick={() => onJumpStage(3)} style={{ background: "#16a34a", border: "none", color: "#fff", padding: "8px 16px", borderRadius: 12, fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
-              {isHe ? "+ הוסף קישור חדש" : "+ Add New Link"}
+              {isHe ? "+ הוסף קישור" : "+ Add Link"}
             </button>
           </div>
         </div>
@@ -51,7 +51,7 @@ export default function AffiliateCreatorWorkspace(props: Props) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginBottom: 18 }}>
           {verifiedAccounts.length > 0 ? verifiedAccounts.map((acc) => {
             const net = networks.find((n) => n.slug === acc.network_slug);
-            const tag = (acc as unknown as Record<string, string>).affiliate_tag || (acc as unknown as Record<string, string>).tag || (acc as unknown as Record<string, string>).tracking_id || acc.network_slug;
+            const tag = (acc as unknown as Record<string, string>).affiliate_tag || (acc as unknown as Record<string, string>).tag || acc.network_slug;
             return (
               <div key={acc.id} style={{ background: "#131a26", border: "1px solid rgba(81,207,102,0.35)", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}>
                 <div>
@@ -71,18 +71,17 @@ export default function AffiliateCreatorWorkspace(props: Props) {
             <div style={{ gridColumn: "1 / -1", background: "#131a26", border: "1px dashed rgba(252,196,25,0.45)", borderRadius: 16, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: "#fde047" }}>{isHe ? "עדיין לא חיברת רשת שותפים ראשונה (מומלץ: AliExpress)" : "No affiliate network connected yet"}</div>
-                <div style={{ fontSize: 12, color: "#cbd5e1" }}>{isHe ? "הירשם בחינם תוך 2 דקות, שמור את ה-ID שלך והתחל להרוויח עמלה מכל קישור." : "Sign up free in 2 mins and save your affiliate ID."}</div>
+                <div style={{ fontSize: 12, color: "#cbd5e1" }}>{isHe ? "הירשם בחינם תוך 2 דקות, שמור את ה-ID שלך והתחל להרוויח עמלה." : "Sign up free in 2 mins and save your affiliate ID."}</div>
               </div>
-              <button type="button" onClick={() => onJumpStage(1)} style={{ background: "#eab308", color: "#0b0f17", border: "none", padding: "9px 14px", borderRadius: 12, fontWeight: 900, fontSize: 12.5, cursor: "pointer" }}>{isHe ? "בחר רשת והתחל ←" : "Pick Network →"}</button>
+              <button type="button" onClick={() => onJumpStage(1)} style={{ background: "#eab308", color: "#0b0f17", border: "none", padding: "9px 14px", borderRadius: 12, fontWeight: 900, fontSize: 12.5, cursor: "pointer" }}>{isHe ? "בחר רשת ←" : "Pick Network →"}</button>
             </div>
           )}
         </div>
-
         <div style={{ background: "#131a26", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 18, padding: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
             <div>
               <h3 style={{ fontSize: 15, fontWeight: 900, color: "#f8fafc", margin: 0 }}>{isHe ? "הקישורים וחנות הדילים שלי" : "My Links & Deal Storefront"}</h3>
-              <p style={{ fontSize: 12, color: "#94a3b8", margin: "2px 0 0" }}>{isHe ? "מעקב הקלקות בזמן אמת, דף דיל ציבורי ופרסום מהיר לפיד." : "Real-time click tracking, public deal page, and feed publishing."}</p>
+              <p style={{ fontSize: 12, color: "#94a3b8", margin: "2px 0 0" }}>{isHe ? "מעקב הקלקות בזמן אמת, דף דיל ציבורי ופרסום לפיד." : "Real-time click tracking, public deal page, and feed publishing."}</p>
             </div>
             <button type="button" onClick={() => onJumpStage(3)} style={{ background: "rgba(151,117,250,0.2)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "7px 14px", borderRadius: 10, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{isHe ? "+ קישור חדש" : "+ New Link"}</button>
           </div>
@@ -107,12 +106,19 @@ export default function AffiliateCreatorWorkspace(props: Props) {
                       <button type="button" onClick={() => onCopy(smartUrl)} style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f8fafc", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{isHe ? "העתק" : "Copy"}</button>
                       <a href={`/affiliate/deal/${lk.slug}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "rgba(252,196,25,0.15)", border: "1px solid rgba(252,196,25,0.4)", color: "#fde047", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700 }}>{isHe ? "דף דיל ↗" : "Deal ↗"}</a>
                       <button type="button" onClick={() => onPublishFeed(lk)} style={{ background: isPub ? "rgba(81,207,102,0.18)" : "#16a34a", border: "none", color: "#fff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>{isPub ? (isHe ? "הקפץ" : "Boost") : (isHe ? "פרסם" : "Publish")}</button>
-<button type="button" onClick={() => onOpen360(lk)} style={{ background: "rgba(151,117,250,0.2)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>360°
-);
-})}
-) : (
-<div style={{ textAlign: "center", padding: "14px 10px", color: "#94a3b8", fontSize: 13 }}>
-{isHe ? "עדיין לא יצרת קישור שיתופי. לחץ על '+ קישור חדש' והדבק קישור מ-AliExpress או Amazon." : "No links yet. Click '+ New Link' to paste your first product link."}
-)}
-);
+                      <button type="button" onClick={() => onOpen360(lk)} style={{ background: "rgba(151,117,250,0.2)", border: "1px solid rgba(151,117,250,0.45)", color: "#e9d5ff", padding: "6px 10px", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>360°</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", padding: "14px 10px", color: "#94a3b8", fontSize: 13 }}>
+              {isHe ? "עדיין לא יצרת קישור שיתופי. לחץ על '+ קישור חדש' והדבק קישור מ-AliExpress או Amazon." : "No links yet. Click '+ New Link' to paste your first product link."}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }
