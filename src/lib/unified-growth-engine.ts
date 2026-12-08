@@ -103,6 +103,68 @@ export function getQuickStarterBlueprints(isHe: boolean): PlatformImportItem[] {
   ];
 }
 
+const IDB_NAME = "proofcraft_media_vault_v1";
+const IDB_STORE = "audio_blobs";
+
+function openMediaDb(): Promise<IDBDatabase | null> {
+  if (typeof window === "undefined" || !("indexedDB" in window)) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = window.indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+export async function savePostAudioMedia(postId: string, dataUrl: string): Promise<void> {
+  if (!postId || !dataUrl || !dataUrl.startsWith("data:")) return;
+  const db = await openMediaDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(dataUrl, postId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch { resolve(); }
+  });
+}
+
+export async function loadPostAudioMedia(postId: string): Promise<string> {
+  if (!postId) return "";
+  const db = await openMediaDb();
+  if (!db) return "";
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(postId);
+      req.onsuccess = () => resolve(typeof req.result === "string" ? req.result : "");
+      req.onerror = () => resolve("");
+    } catch { resolve(""); }
+  });
+}
+
+function stripHeavyAudioForSync(posts: UnifiedGrowthPost[]): UnifiedGrowthPost[] {
+  return posts.map((p) => {
+    const hasHeavyMain = typeof p.audioTrackUrl === "string" && p.audioTrackUrl.startsWith("data:") && p.audioTrackUrl.length > 60000;
+    if (hasHeavyMain) { savePostAudioMedia(p.id, p.audioTrackUrl!); }
+    const cleanSlides = Array.isArray(p.slides) ? p.slides.map((s, idx) => {
+      const hasHeavySlide = typeof s.voiceDataUrl === "string" && s.voiceDataUrl.startsWith("data:") && s.voiceDataUrl.length > 60000;
+      if (hasHeavySlide) { savePostAudioMedia(`${p.id}_s${idx}`, s.voiceDataUrl!); }
+      return hasHeavySlide ? { ...s, voiceDataUrl: `idb:${p.id}_s${idx}` } : s;
+    }) : [];
+    return {
+      ...p,
+      audioTrackUrl: hasHeavyMain ? `idb:${p.id}` : p.audioTrackUrl,
+      slides: cleanSlides,
+    };
+  });
+}
 const STORAGE_KEY = "proofcraft_unified_feed_v3_clean";
 const DELETED_KEY = "proofcraft_deleted_post_ids_v1";
 
@@ -222,7 +284,7 @@ export function savePersistentPosts(posts: UnifiedGrowthPost[]): void {
     const deleted = readDeletedIds();
     if (Array.isArray(prevList)) prevList.forEach((oldP) => { if (oldP?.id && !nextIds.has(oldP.id)) deleted.add(oldP.id); });
     window.localStorage.setItem(DELETED_KEY, JSON.stringify(Array.from(deleted).slice(-200)));
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+    const lightPosts = stripHeavyAudioForSync(posts); window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lightPosts));
     const portfolioSync = posts.flatMap((p) => (p.feedbacks || []).map((f) => ({ postTitle: p.projectTitle, author: f.author, text: f.text, createdAt: f.createdAt })));
     window.localStorage.setItem("proofcraft_portfolio_feedback_sync", JSON.stringify(portfolioSync));
     queueMicrotask(() => window.dispatchEvent(new Event("proofcraft:sync-now")));
@@ -230,7 +292,7 @@ export function savePersistentPosts(posts: UnifiedGrowthPost[]): void {
       const token = data?.session?.access_token;
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
-      fetch("/api/feed-hub", { method: "POST", headers, body: JSON.stringify({ posts }) }).catch(() => {});
+      fetch("/api/feed-hub", { method: "POST", headers, body: JSON.stringify({ posts: stripHeavyAudioForSync(posts) }) }).catch(() => {});
     }).catch(() => {});
   } catch {}
 }
