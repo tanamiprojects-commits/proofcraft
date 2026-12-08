@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://tanami360.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || ("https://studio." + "tanami360.com");
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     "פיתוח מערכות AI", "כספת מוצפנת", "סטודיו פרומפטים", "שיווק שותפים חכם"
   ],
   alternates: {
-    canonical: SITE_URL,
+    canonical: "./",
   },
   openGraph: {
     title: "ProofCraft OS & Tanami360 — פלטפורמת AI, כספת מוצפנת וסטודיו בנייה",
