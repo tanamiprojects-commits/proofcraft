@@ -2,6 +2,15 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  // 1. אל תיגע בדפי התחברות או ב-Callback! תן להם לעבוד בשקט.
+  if (
+    request.nextUrl.pathname.startsWith('/auth') ||
+    request.nextUrl.pathname.startsWith('/_next') ||
+    request.nextUrl.pathname === '/favicon.ico'
+  ) {
+    return NextResponse.next()
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -9,9 +18,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
+        getAll() { return request.cookies.getAll() },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           supabaseResponse = NextResponse.next({ request })
@@ -25,17 +32,10 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  // הגנה על דפים פנימיים (כמו workspace) - אם אין משתמש מחובר, שלח אותו ל-auth
+  // 2. הגן רק על דף /workspace
   if (!user && request.nextUrl.pathname.startsWith('/workspace')) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth'
-    return NextResponse.redirect(url)
-  }
-
-  // אם המשתמש כבר מחובר ומנסה להיכנס לדף ההתחברות, שלח אותו ל-workspace
-  if (user && request.nextUrl.pathname === '/auth') {
-    const url = request.nextUrl.clone()
-    url.pathname = '/workspace'
     return NextResponse.redirect(url)
   }
 
