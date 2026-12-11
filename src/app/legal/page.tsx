@@ -50,7 +50,7 @@ export default function LegalPage() {
               <h1 style={{ fontSize: 24, fontWeight: 900, color: "#f8fafc", marginBottom: 20 }}>
                 {t("Privacy Policy", "מדיניות פרטיות")}
               </h1>
-              <p style={{ marginBottom: 20 }}><strong>{t("Last Updated:", "עדכון אחרון:")}</strong> {new Date().toLocaleDateString()}</p>
+              <p style={{ marginBottom: 20 }}><strong>{t("Last Updated:", "עדכון אחרון:")}</strong> December 2026</p>
 
               <h2 style={{ fontSize: 18, color: "#38bdf8", marginTop: 24, marginBottom: 10 }}>1. {t("Information We Collect", "מידע שאנו אוספים")}</h2>
               <p>{t("We collect information to provide better services to our users. This includes:", "אנו אוספים מידע כדי לספק שירותים טובים יותר למשתמשים שלנו. זה כולל:")}</p>
@@ -75,7 +75,7 @@ export default function LegalPage() {
               <h1 style={{ fontSize: 24, fontWeight: 900, color: "#f8fafc", marginBottom: 20 }}>
                 {t("Terms of Service", "תנאי שירות")}
               </h1>
-              <p style={{ marginBottom: 20 }}><strong>{t("Last Updated:", "עדכון אחרון:")}</strong> {new Date().toLocaleDateString()}</p>
+              <p style={{ marginBottom: 20 }}><strong>{t("Last Updated:", "עדכון אחרון:")}</strong> December 2026</p>
 
               <h2 style={{ fontSize: 18, color: "#38bdf8", marginTop: 24, marginBottom: 10 }}>1. {t("Acceptance of Terms", "קבלת התנאים")}</h2>
               <p>{t("By accessing or using ProofCraft & Tanami360, you agree to be bound by these Terms. If you disagree with any part of the terms, you may not access the service.", "על ידי גישה או שימוש ב-ProofCraft & Tanami360, אתה מסכים להיות כפוף לתנאים אלה. אם אתה לא מסכים עם חלק כלשהו מהתנאים, אינך רשאי לגשת לשירות.")}</p>

@@ -36,7 +36,7 @@ export default function AuthPage() {
       const origin = typeof window !== "undefined" ? window.location.origin : "https://vercel.app";
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${origin}/workspace` },
+        options: { redirectTo: `${origin}/auth/callback?next=/workspace` },
       });
       if (error) throw error;
     } catch (err: unknown) {
