@@ -14,21 +14,42 @@ export async function GET(request: Request) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
-          getAll() { return cookieStore.getAll() },
+          getAll() {
+            return cookieStore.getAll()
+          },
           setAll(cookiesToSet) {
             try {
               cookiesToSet.forEach(({ name, value, options }) =>
                 cookieStore.set(name, value, options)
               )
-            } catch {}
+            } catch (error) {
+              console.error("Cookie set error:", error)
+            }
           },
         },
       }
     )
+    
     const { error } = await supabase.auth.exchangeCodeForSession(code)
+    
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`)
+      // טיפול נכון בכתובת האתר ב-Vercel (כדי שלא ייכנס ללופ)
+      const forwardedHost = request.headers.get('x-forwarded-host')
+      const isLocalEnv = process.env.NODE_ENV === 'development'
+      
+      if (isLocalEnv) {
+        return NextResponse.redirect(`${origin}${next}`)
+      } else if (forwardedHost) {
+        return NextResponse.redirect(`https://${forwardedHost}${next}`)
+      } else {
+        return NextResponse.redirect(`${origin}${next}`)
+      }
+    } else {
+      // אם יש שגיאה, נציג אותה על המסך כדי שנדע מה קורה
+      console.error("Auth Exchange Error:", error.message)
+      return NextResponse.redirect(`${origin}/auth?error=${encodeURIComponent(error.message)}`)
     }
   }
-  return NextResponse.redirect(`${origin}/auth?error=Could not authenticate`)
+
+  return NextResponse.redirect(`${origin}/auth?error=No code provided`)
 }

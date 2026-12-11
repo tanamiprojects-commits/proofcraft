@@ -9,7 +9,9 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        getAll() { return request.cookies.getAll() },
+        getAll() {
+          return request.cookies.getAll()
+        },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           supabaseResponse = NextResponse.next({ request })
@@ -21,7 +23,22 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // הגנה על דפים פנימיים (כמו workspace) - אם אין משתמש מחובר, שלח אותו ל-auth
+  if (!user && request.nextUrl.pathname.startsWith('/workspace')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/auth'
+    return NextResponse.redirect(url)
+  }
+
+  // אם המשתמש כבר מחובר ומנסה להיכנס לדף ההתחברות, שלח אותו ל-workspace
+  if (user && request.nextUrl.pathname === '/auth') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/workspace'
+    return NextResponse.redirect(url)
+  }
+
   return supabaseResponse
 }
 
