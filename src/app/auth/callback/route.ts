@@ -9,20 +9,21 @@ export async function GET(request: Request) {
 
   if (code) {
     const cookieStore = await cookies()
+    
+    // מערך לצבירת הקוקיז שייכתבו על ידי Supabase
+    const pendingCookies: { name: string; value: string; options: any }[] = []
+
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
-          getAll() { return cookieStore.getAll() },
+          getAll() {
+            return cookieStore.getAll()
+          },
           setAll(cookiesToSet) {
-            try {
-              cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, options)
-              )
-            } catch (error) {
-              console.error("Cookie error:", error)
-            }
+            // אנחנו לא כותבים ל-cookieStore, אלא צוברים במערך
+            cookiesToSet.forEach((cookie) => pendingCookies.push(cookie))
           },
         },
       }
@@ -34,13 +35,20 @@ export async function GET(request: Request) {
       const forwardedHost = request.headers.get('x-forwarded-host')
       const isLocalEnv = process.env.NODE_ENV === 'development'
       
-      if (isLocalEnv) {
-        return NextResponse.redirect(`${origin}${next}`)
-      } else if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${next}`)
-      } else {
-        return NextResponse.redirect(`${origin}${next}`)
+      let redirectUrl = `${origin}${next}`
+      if (!isLocalEnv && forwardedHost) {
+        redirectUrl = `https://${forwardedHost}${next}`
       }
+
+      // יצירת ה-redirect response
+      const response = NextResponse.redirect(redirectUrl)
+      
+      // העברת הקוקיז שצברנו אל ה-response!
+      pendingCookies.forEach(({ name, value, options }) => {
+        response.cookies.set(name, value, options)
+      })
+
+      return response
     } else {
       console.error("Auth Exchange Error:", error.message)
       return NextResponse.redirect(`${origin}/auth?error=${encodeURIComponent(error.message)}`)
