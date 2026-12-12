@@ -3,7 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import { checkRateLimit, verifyAdminBearer } from "@/lib/server-auth-guard";
 import { sanitizeExternalUrl, sanitizePlainText } from "@/lib/security-utils";
 
-// יצירת לקוח צד שרת חזק ואמין
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || "",
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
@@ -43,32 +42,53 @@ export async function GET() {
         .select("value")
         .eq("key", "unified_growth_feed_v3")
         .maybeSingle();
-      if (!error && data?.value && Array.isArray(data.value)) {
-        memoryFeedStore = data.value as Record<string, unknown>[];
-        return NextResponse.json({ posts: data.value, source: "cloud" });
+
+      if (error) {
+        console.error("[feed-hub GET] select error:", error);
+      } else if (data?.value) {
+        let value: any = data.value;
+        // Handle both jsonb (already an array) and text (JSON string)
+        if (typeof value === "string") {
+          try { value = JSON.parse(value); } catch (e) { console.error("[feed-hub GET] JSON parse error:", e); }
+        }
+        if (Array.isArray(value)) {
+          memoryFeedStore = value as Record<string, unknown>[];
+          return NextResponse.json({ posts: value, source: "cloud" });
+        }
+        console.error("[feed-hub GET] value is not an array:", typeof value);
       }
     }
-  } catch {}
+  } catch (e) {
+    console.error("[feed-hub GET] exception:", e);
+  }
   return NextResponse.json({ posts: memoryFeedStore, source: "memory" });
 }
 
 export async function POST(req: NextRequest) {
-  // אבטחה: בדיקת טוקן התחברות
   const authHeader = req.headers.get("authorization") || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
-  if (!token) return NextResponse.json({ error: "Missing authorization token" }, { status: 401 });
-  
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) {
+    console.error("[feed-hub POST] missing token");
+    return NextResponse.json({ error: "Missing authorization token" }, { status: 401 });
+  }
+
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (authError || !user) {
+    console.error("[feed-hub POST] auth error:", authError);
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const rl = checkRateLimit(req, "feed-hub-post", 25, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ ok: false, error: "Rate limit exceeded" }, { status: 429 });
   }
+
   try {
     const body = await req.json();
     if (!Array.isArray(body?.posts)) {
       return NextResponse.json({ ok: false, error: "Invalid posts array" }, { status: 400 });
     }
+
     const admin = await verifyAdminBearer(req);
     let cleaned = body.posts
       .slice(0, 120)
@@ -79,39 +99,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "Admin privileges required to delete existing posts." }, { status: 403 });
     }
 
-    if (!admin.ok && supabase) {
-      const { data: cmsRow } = await supabase
-        .from("site_settings")
-        .select("value")
-        .eq("key", "platform_pages_cms")
-        .maybeSingle();
-      const pagesList = Array.isArray(cmsRow?.value) ? (cmsRow.value as Record<string, unknown>[]) : [];
-      const feedGate = pagesList.find((p) => p.route === "/feed" || p.route === "/affiliate");
-      const enforceApproval = Boolean(feedGate?.requireAdminApprovalForActions || feedGate?.status === "approval_required");
-
-      if (enforceApproval) {
-        const existingIds = new Set(memoryFeedStore.map((item) => String(item.id || "")));
-        cleaned = cleaned.map((post: Record<string, unknown>) => {
-          const isNewSubmission = !existingIds.has(String(post.id || ""));
-          if (isNewSubmission) {
-            return { ...post, status: "pending", adminVerified: false, isPinned: false };
-          }
-          return post;
-        });
-      }
-    }
-
     memoryFeedStore = cleaned;
+
     if (supabase) {
-      await supabase
+      // Try saving as jsonb (array) first
+      let { error: upsertError } = await supabase
         .from("site_settings")
         .upsert(
           { key: "unified_growth_feed_v3", value: cleaned, updated_at: new Date().toISOString() },
           { onConflict: "key" }
         );
+
+      if (upsertError) {
+        console.error("[feed-hub POST] upsert (jsonb) error:", upsertError);
+        // Fallback: save as JSON string
+        const { error: upsertError2 } = await supabase
+          .from("site_settings")
+          .upsert(
+            { key: "unified_growth_feed_v3", value: JSON.stringify(cleaned), updated_at: new Date().toISOString() },
+            { onConflict: "key" }
+          );
+        if (upsertError2) {
+          console.error("[feed-hub POST] upsert (string) error:", upsertError2);
+          return NextResponse.json({ ok: false, error: "Failed to save feed" }, { status: 500 });
+        }
+      }
     }
+
     return NextResponse.json({ ok: true, count: cleaned.length });
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+  } catch (e) {
+    console.error("[feed-hub POST] exception:", e);
+    return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
   }
 }

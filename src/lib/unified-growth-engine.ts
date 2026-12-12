@@ -292,8 +292,8 @@ export function savePersistentPosts(posts: UnifiedGrowthPost[]): void {
       const token = data?.session?.access_token;
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
-      fetch("/api/feed-hub", { method: "POST", headers, body: JSON.stringify({ posts: stripHeavyAudioForSync(posts) }) }).catch(() => {});
-    }).catch(() => {});
+      fetch("/api/feed-hub", { method: "POST", headers, body: JSON.stringify({ posts: stripHeavyAudioForSync(posts) }) }).catch((e) => console.error("[savePersistentPosts] error:", e));
+    }).catch((e) => console.error("[savePersistentPosts] error:", e));
   } catch {}
 }
 
