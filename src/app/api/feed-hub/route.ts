@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 import { checkRateLimit, verifyAdminBearer } from "@/lib/server-auth-guard";
 import { sanitizeExternalUrl, sanitizePlainText } from "@/lib/security-utils";
+
+// יצירת לקוח צד שרת חזק ואמין
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
+);
 
 let memoryFeedStore: Record<string, unknown>[] = [];
 
