@@ -53,6 +53,13 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  // אבטחה: בדיקת טוקן התחברות
+  const authHeader = req.headers.get("authorization") || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  if (!token) return NextResponse.json({ error: "Missing authorization token" }, { status: 401 });
+  
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+  if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const rl = checkRateLimit(req, "feed-hub-post", 25, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ ok: false, error: "Rate limit exceeded" }, { status: 429 });
