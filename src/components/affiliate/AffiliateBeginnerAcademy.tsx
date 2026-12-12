@@ -53,7 +53,7 @@ export default function AffiliateBeginnerAcademy({ isHe, activeStage, onJumpStag
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   useEffect(() => {
-    supabase.from("site_settings").select("value").eq("key", "affiliate_hub_governance").single().then(({ data }) => {
+    supabase.from("site_settings").select("value").eq("key", "affiliate_hub_governance").maybeSingle().then(({ data }) => {
       if (data?.value) {
         const merged = { ...DEFAULT_GOVERNANCE, ...data.value };
         setGov(merged);

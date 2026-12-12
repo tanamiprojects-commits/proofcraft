@@ -74,7 +74,7 @@ export default function EcosystemCommandCenter() {
     (async () => {
       let initial = defaultNodes;
       try {
-        const { data } = await supabase.from("site_settings").select("value").eq("key", "ecosystem_nodes").single();
+        const { data } = await supabase.from("site_settings").select("value").eq("key", "ecosystem_nodes").maybeSingle();
         if (Array.isArray(data?.value) && data.value.length > 0) initial = data.value;
         else {
           const saved = localStorage.getItem("pc_admin_custom_nodes_v1");
@@ -82,8 +82,8 @@ export default function EcosystemCommandCenter() {
         }
       } catch {}
       setNodes(initial);
-      try { const { data: vg } = await supabase.from("site_settings").select("value").eq("key", "vip_access_grants").single(); if (Array.isArray(vg?.value)) setVipGrants(vg.value);
-      try { const { data: vt } = await supabase.from("site_settings").select("value").eq("key", "vault_reset_tickets").single(); if (Array.isArray(vt?.value)) setVaultTickets(vt.value); } catch {} } catch {}
+      try { const { data: vg } = await supabase.from("site_settings").select("value").eq("key", "vip_access_grants").maybeSingle(); if (Array.isArray(vg?.value)) setVipGrants(vg.value);
+      try { const { data: vt } = await supabase.from("site_settings").select("value").eq("key", "vault_reset_tickets").maybeSingle(); if (Array.isArray(vt?.value)) setVaultTickets(vt.value); } catch {} } catch {}
       try { const r = await fetch("/api/vault-governance", { cache: "no-store" }); const j = await r.json(); if (j.governance) { setVaultEnabled(j.governance.enabled !== false); setVaultNotice(j.governance.notice || ""); setRequireAdminReset(j.governance.requireAdminForReset !== false); } if (Array.isArray(j.tickets)) setVaultTickets(j.tickets); } catch {}
       probeList(initial);
     })();

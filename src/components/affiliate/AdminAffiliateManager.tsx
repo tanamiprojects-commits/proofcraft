@@ -40,9 +40,9 @@ export default function AdminAffiliateManager({ onNotify }: { onNotify: (msg: st
       supabase.from("aff_networks").select("*").order("sort_order", { ascending: true }),
       supabase.from("aff_prompt_vault").select("*").order("sort_order", { ascending: true }),
       supabase.from("aff_links").select("*").order("created_at", { ascending: false }).limit(80),
-      supabase.from("site_settings").select("*").eq("key", "affiliate_pro_pricing").single(),
+      supabase.from("site_settings").select("*").eq("key", "affiliate_pro_pricing").maybeSingle(),
       supabase.from("profiles").select("id", { count: "exact", head: true }).not("affiliate_referral_code", "is", null),
-      supabase.from("site_settings").select("*").eq("key", "affiliate_hub_governance").single(),
+      supabase.from("site_settings").select("*").eq("key", "affiliate_hub_governance").maybeSingle(),
     ]);
     if (nRes.data) setNetworks(nRes.data as ExtendedNetwork[]);
     if (pRes.data) setPrompts(pRes.data as AffPromptItem[]);

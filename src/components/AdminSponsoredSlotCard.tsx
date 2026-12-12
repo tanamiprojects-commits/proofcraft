@@ -10,7 +10,7 @@ export default function AdminSponsoredSlotCard({ onNotify }: { onNotify: (msg: s
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    supabase.from("site_settings").select("value").eq("key", "toolkit_sponsored_slot").single().then(({ data }) => {
+    supabase.from("site_settings").select("value").eq("key", "toolkit_sponsored_slot").maybeSingle().then(({ data }) => {
       if (data?.value) setSlot({ ...DEFAULT_SPONSORED_SLOT, ...data.value });
     });
   }, []);
