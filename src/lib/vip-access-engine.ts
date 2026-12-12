@@ -25,7 +25,7 @@ export async function resolveVipGrantForUser(email: string | null): Promise<VipG
     const cleanEmail = (email || "").trim().toLowerCase();
     if (!cleanEmail && !savedCode) return null;
 
-    const { data } = await supabase.from("site_settings").select("value").eq("key", "vip_access_grants").single();
+    const { data } = await supabase.from("site_settings").select("value").eq("key", "vip_access_grants").maybeSingle();
     const list: VipGrantRecord[] = Array.isArray(data?.value) ? data.value : [];
     const match = list.find((g) => g.active && ((cleanEmail && g.email.toLowerCase() === cleanEmail) || (savedCode && g.inviteCode.toUpperCase() === savedCode)));
     return match || null;
