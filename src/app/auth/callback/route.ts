@@ -9,21 +9,20 @@ export async function GET(request: Request) {
 
   if (code) {
     const cookieStore = await cookies()
-    
-    // מערך לצבירת הקוקיז שייכתבו על ידי Supabase
-    const pendingCookies: { name: string; value: string; options: any }[] = []
-
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
-          getAll() {
-            return cookieStore.getAll()
-          },
+          getAll() { return cookieStore.getAll() },
           setAll(cookiesToSet) {
-            // אנחנו לא כותבים ל-cookieStore, אלא צוברים במערך
-            cookiesToSet.forEach((cookie) => pendingCookies.push(cookie))
+            try {
+              cookiesToSet.forEach(({ name, value, options }) =>
+                cookieStore.set(name, value, options)
+              )
+            } catch (error) {
+              console.error("Cookie set error:", error)
+            }
           },
         },
       }
@@ -40,12 +39,11 @@ export async function GET(request: Request) {
         redirectUrl = `https://${forwardedHost}${next}`
       }
 
-      // יצירת ה-redirect response
+      // כאן אנחנו מוודאים שהקוקיז נשמרים גם ב-Redirect
       const response = NextResponse.redirect(redirectUrl)
-      
-      // העברת הקוקיז שצברנו אל ה-response!
-      pendingCookies.forEach(({ name, value, options }) => {
-        response.cookies.set(name, value, options)
+      const cookiesToSet = cookieStore.getAll()
+      cookiesToSet.forEach(({ name, value }) => {
+        response.cookies.set(name, value)
       })
 
       return response
