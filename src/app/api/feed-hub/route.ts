@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 import { checkRateLimit, verifyAdminBearer } from "@/lib/server-auth-guard";
 import { sanitizeExternalUrl, sanitizePlainText } from "@/lib/security-utils";
 
@@ -31,9 +31,10 @@ function sanitizePostRecord(raw: unknown): Record<string, unknown> | null {
 
 export async function GET() {
   try {
-    if (supabase) {
+    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+  if (supabase) {
       const { data, error } = await supabase
-        .from("platform_settings")
+        .from("site_settings")
         .select("value")
         .eq("key", "unified_growth_feed_v3")
         .maybeSingle();
@@ -89,9 +90,10 @@ export async function POST(req: NextRequest) {
     }
 
     memoryFeedStore = cleaned;
-    if (supabase) {
+    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+  if (supabase) {
       await supabase
-        .from("platform_settings")
+        .from("site_settings")
         .upsert(
           { key: "unified_growth_feed_v3", value: cleaned, updated_at: new Date().toISOString() },
           { onConflict: "key" }
