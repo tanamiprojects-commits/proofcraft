@@ -27,31 +27,21 @@ export async function GET(request: Request) {
         },
       }
     )
-    
+
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    
+
     if (!error) {
       const forwardedHost = request.headers.get('x-forwarded-host')
       const isLocalEnv = process.env.NODE_ENV === 'development'
-      
       let redirectUrl = `${origin}${next}`
       if (!isLocalEnv && forwardedHost) {
         redirectUrl = `https://${forwardedHost}${next}`
       }
-
-      // כאן אנחנו מוודאים שהקוקיז נשמרים גם ב-Redirect
-      const response = NextResponse.redirect(redirectUrl)
-      const cookiesToSet = cookieStore.getAll()
-      cookiesToSet.forEach(({ name, value }) => {
-        response.cookies.set(name, value)
-      })
-
-      return response
+      return NextResponse.redirect(redirectUrl)
     } else {
       console.error("Auth Exchange Error:", error.message)
       return NextResponse.redirect(`${origin}/auth?error=${encodeURIComponent(error.message)}`)
     }
   }
-
   return NextResponse.redirect(`${origin}/auth?error=No code provided`)
 }
