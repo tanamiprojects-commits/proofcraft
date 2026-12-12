@@ -47,7 +47,6 @@ export async function GET() {
         console.error("[feed-hub GET] select error:", error);
       } else if (data?.value) {
         let value: any = data.value;
-        // Handle both jsonb (already an array) and text (JSON string)
         if (typeof value === "string") {
           try { value = JSON.parse(value); } catch (e) { console.error("[feed-hub GET] JSON parse error:", e); }
         }
@@ -55,7 +54,6 @@ export async function GET() {
           memoryFeedStore = value as Record<string, unknown>[];
           return NextResponse.json({ posts: value, source: "cloud" });
         }
-        console.error("[feed-hub GET] value is not an array:", typeof value);
       }
     }
   } catch (e) {
@@ -68,13 +66,11 @@ export async function POST(req: NextRequest) {
   const authHeader = req.headers.get("authorization") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
   if (!token) {
-    console.error("[feed-hub POST] missing token");
     return NextResponse.json({ error: "Missing authorization token" }, { status: 401 });
   }
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
   if (authError || !user) {
-    console.error("[feed-hub POST] auth error:", authError);
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -95,34 +91,19 @@ export async function POST(req: NextRequest) {
       .map(sanitizePostRecord)
       .filter((x: Record<string, unknown> | null): x is Record<string, unknown> => x !== null);
 
-    if (!admin.ok && memoryFeedStore.length > 0 && cleaned.length < memoryFeedStore.length) {
-      return NextResponse.json({ ok: false, error: "Admin privileges required to delete existing posts." }, { status: 403 });
-    }
-
     memoryFeedStore = cleaned;
 
     if (supabase) {
-      // Try saving as jsonb (array) first
-      let { error: upsertError } = await supabase
+      const { error: upsertError } = await supabase
         .from("site_settings")
         .upsert(
           { key: "unified_growth_feed_v3", value: cleaned, updated_at: new Date().toISOString() },
           { onConflict: "key" }
         );
-
+        
       if (upsertError) {
-        console.error("[feed-hub POST] upsert (jsonb) error:", upsertError);
-        // Fallback: save as JSON string
-        const { error: upsertError2 } = await supabase
-          .from("site_settings")
-          .upsert(
-            { key: "unified_growth_feed_v3", value: JSON.stringify(cleaned), updated_at: new Date().toISOString() },
-            { onConflict: "key" }
-          );
-        if (upsertError2) {
-          console.error("[feed-hub POST] upsert (string) error:", upsertError2);
-          return NextResponse.json({ ok: false, error: "Failed to save feed" }, { status: 500 });
-        }
+        console.error("[feed-hub POST] upsert error:", upsertError);
+        return NextResponse.json({ ok: false, error: "Failed to save feed" }, { status: 500 });
       }
     }
 
