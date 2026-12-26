@@ -11,9 +11,9 @@ import { saveActiveBuilderContext } from "@/lib/builder-context-bridge";
 import LiveSocialProofStrip from "@/components/LiveSocialProofStrip";
 
 const DEMO_SPECIALTIES = [
-  { id: "ai-agent", labelHe: "סוכן AI אוטונומי לעסקים", labelEn: "Autonomous Business AI Agent", url: "https://vercel.app" },
-  { id: "saas-crm", labelHe: "מערכת ניהול לקוחות חכמה", labelEn: "Smart Cloud CRM Platform", url: "https://vercel.app" },
-  { id: "landing-funnel", labelHe: "משפך המרות חכם מבוסס AI", labelEn: "AI Conversion Funnel Engine", url: "https://vercel.app" },
+  { id: "ai-agent", labelHe: "SmartForm AI — מילוי מסמכים חכם", labelEn: "SmartForm AI Engine", url: "https://tanami360.com" },
+  { id: "saas-crm", labelHe: "Tanami360 OS — משרד אחורי ו-CRM", labelEn: "Tanami360 BackOffice OS", url: "https://tanami360.com" },
+  { id: "landing-funnel", labelHe: "אולר הכלים החינמי של Tanami360", labelEn: "Tanami360 Free Tools Suite", url: "https://tanami360.com" },
 ];
 
 export default function FlagshipHomeStage({ userName }: { userName?: string }) {
